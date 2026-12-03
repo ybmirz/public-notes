@@ -41,32 +41,72 @@ import cwlib as C  # noqa: E402
 CTX = 6
 
 
+def _glue_split(a: list[str], b: list[str]) -> list[str]:
+    """PDF side: a math run set in the math font glues to the next word in pdftotext ("10 ns" +
+    "memiliki" -> "nsmemiliki"). When the article has a math span here followed by that word, split
+    the original token off its (<= 6 char) prefix so the word can align."""
+    words = {t for t in b if t != C.SENTINEL and len(t) >= 3}
+    out = []
+    for t in a:
+        for w in words:
+            if t.endswith(w) and 0 < len(t) - len(w) <= 6 and t != w:
+                out += [C.MATH_MARK + t[:-len(w)], w]
+                break
+        else:
+            out.append(t)
+    return out
+
+
 def fidelity(orig: list[str], body: list[str], is_pdf: bool) -> list[str]:
     S, E = C.SENTINEL, C.EQBLOCK
     sm = difflib.SequenceMatcher(None, orig, body, autojunk=False)
     errs = []
+
+    def judge(a, b, ctx_body, j1, j2, tag, nb_left, nb_right) -> str | None:
+        if is_pdf and a and b and "".join(a) == "".join(b):
+            return None  # same letters, only the token boundaries differ (e.g. a real hyphen)
+        if any(t != S for t in b):
+            return "prose differs"
+        if not is_pdf:
+            return "prose differs"
+        rest = [t for t in a if t != E]
+        nb = nb_left or nb_right
+        if b:  # article has math span(s) here
+            if not a:
+                return "math span with no equation in the original (possible smuggled text)"
+            if not C.tolerated_pdf_only(rest):
+                return "prose differs"
+        else:  # article has nothing here
+            if E in a:
+                return "equation of the original is missing from the article"
+            if not (nb and C.tolerated_pdf_only(rest)):
+                return "prose deleted"
+        return None
+
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
             continue
         a, b = orig[i1:i2], body[j1:j2]
-        why = None
-        if any(t != S for t in b):
-            why = "prose differs"
-        elif is_pdf:
-            rest = [t for t in a if t != E]
-            nb = (j1 > 0 and body[j1 - 1] == S) or (j2 < len(body) and body[j2] == S)
-            if b:  # article has math span(s) here
-                if not a:
-                    why = "math span with no equation in the original (possible smuggled text)"
-                elif not all(C.math_like(t) for t in rest):
-                    why = "prose differs"
-            else:  # article has nothing here
-                if E in a:
-                    why = "equation of the original is missing from the article"
-                elif not (nb and all(C.math_like(t) for t in rest)):
-                    why = "prose deleted"
-        else:
-            why = "prose differs"
+        nbl = j1 > 0 and body[j1 - 1] == S
+        nbr = j2 < len(body) and body[j2] == S
+        why = judge(a, b, body, j1, j2, tag, nbl, nbr)
+        if why and is_pdf and S in b and a:
+            # retry with glued math+word tokens split, aligned by the article's words
+            a2 = _glue_split(a, b)
+            if a2 != a:
+                sub = difflib.SequenceMatcher(None, a2, b, autojunk=False)
+                bad = None
+                for t2, k1, k2, m1, m2 in sub.get_opcodes():
+                    if t2 == "equal":
+                        continue
+                    w = judge(a2[k1:k2], b[m1:m2], body, j1 + m1, j1 + m2, t2,
+                              (j1 + m1 > 0 and body[j1 + m1 - 1] == S),
+                              (j1 + m2 < len(body) and body[j1 + m2] == S))
+                    if w:
+                        bad = w
+                        break
+                if bad is None:
+                    continue
         if why is None:
             continue
         ctx_l = " ".join(body[max(0, j1 - CTX):j1])
@@ -180,7 +220,10 @@ def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
     if base:
         errs += base_check(path, data, fm, base)
     for img in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", text):
-        if not img.startswith(("http", "/")) and not (path.parent / img).is_file():
+        # Quartz ("shortest" resolution) finds an embedded image by its unique file name;
+        # the files live in attachments/ (or figures/ for authored posts)
+        if (not img.startswith(("http", "/")) and not (path.parent / img).is_file()
+                and not (path.parent / "attachments" / img).is_file()):
             errs.append(f"missing image {img}")
     if errs:
         return False, f"[{conv}]\n" + "\n".join("  " + e if not e.startswith("    ") else e

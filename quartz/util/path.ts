@@ -228,14 +228,6 @@ export function transformLink(src: FullSlug, target: string, opts: TransformOpti
       }
     }
 
-    if (opts.strategy === "shortest") {
-      // a path that exists next to the current page (e.g. attachments/fig.png) wins over the vault root
-      const sibling = joinSegments(src.split("/").slice(0, -1).join("/"), canonicalSlug)
-      if (sibling !== canonicalSlug && opts.allSlugs.includes(sibling as FullSlug)) {
-        return (resolveRelative(src, sibling as FullSlug) + targetAnchor) as RelativeURL
-      }
-    }
-
     // if it's not unique, then it's the absolute path from the vault root
     return (joinSegments(pathToRoot(src), canonicalSlug) + folderTail) as RelativeURL
   }

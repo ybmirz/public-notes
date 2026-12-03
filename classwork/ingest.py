@@ -56,11 +56,18 @@ def safe_name(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip(" .") or "Untitled"
 
 
-def esc(text: str) -> str:
+def esc_chars(text: str) -> str:
     """Escape markdown-special characters in extracted PDF prose."""
-    text = re.sub(r"([\\*_\[\]<>$`|~{}])", r"\\\1", text)
+    return re.sub(r"([\\*_\[\]<>$`|~{}])", r"\\\1", text)
+
+
+def esc_start(text: str) -> str:
     text = re.sub(r"^(\s*)(\d+)([.)])", r"\1\2\\\3", text)  # "1." -> "1\." (no list)
     return re.sub(r"^(\s*)([#+\-])", r"\1\\\2", text)
+
+
+def esc(text: str) -> str:
+    return esc_start(esc_chars(text))
 
 
 STOP = {
@@ -109,7 +116,8 @@ def upsert_manifest(path: Path, row: dict) -> None:
     else:
         rows.append(row)
     with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=MANIFEST_COLS, extrasaction="ignore", restval="")
+        w = csv.DictWriter(f, fieldnames=MANIFEST_COLS, extrasaction="ignore", restval="",
+                           lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
@@ -131,21 +139,6 @@ def is_heading(line: str) -> bool:
         return True
     letters = re.sub(r"[^A-Za-z]", "", s)
     return s.isupper() and len(letters) >= 3 and len(s.split()) <= 8
-
-
-_ENUM = re.compile(r"^((?:\d+\.|[a-z]\.|\([a-z0-9]\)|(?:Tahap|Langkah|Step)\s+\d+\.))\s+[A-Z]")
-_SENT_END = re.compile(r"[.!?:;)]$")
-
-
-def new_paragraph(prev: str, cur: str) -> bool:
-    """Layout-only paragraph break (no blank line in pdftotext output): a first-line indent of
-    >= 3 columns deeper than the previous line, or a numbered/lettered item, right after a line
-    that ends a sentence (or a heading). Never changes a word, only where the paragraph breaks."""
-    ps, cs = prev.strip(), cur.strip()
-    if not ps or not (_SENT_END.search(ps) or is_heading(ps)):
-        return False
-    indent = lambda x: len(x) - len(x.lstrip())  # noqa: E731
-    return indent(cur) - indent(prev) >= 3 or bool(_ENUM.match(cs))
 
 
 def pdf_figures(pdf: Path, cover_pages: int, tmp: Path) -> dict[int, list[Path]]:
@@ -179,84 +172,291 @@ def pdf_figures(pdf: Path, cover_pages: int, tmp: Path) -> dict[int, list[Path]]
     return out
 
 
+# --------------------------------------------------------------------------- #
+# font-aware PDF extraction (PyMuPDF). verify.py stays on pdftotext (independent extractor).
+# --------------------------------------------------------------------------- #
+_ENUM = re.compile(r"^((?:\d+\.|[a-z]\.|\([a-z0-9]\)|(?:Tahap|Langkah|Step)\s+\d+\.))\s+[A-Z]")
+_SENT_END = re.compile(r"[.!?:;)]$")
+_REFSTART = re.compile(r"^[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?, [A-Z]\.")
+_MATHFONT = re.compile(r"cambria\s*math|stix|latin\s*modern\s*math|mathematica", re.I)
+_MA = re.compile(C.MATH_ALNUM)
+_EQNUM_PLAIN = re.compile(r"[\s\d().,;:\[\]-]*")
+
+
+def _span_kind(s: dict) -> str:
+    if _MATHFONT.search(s["font"]) or _MA.search(s["text"]):
+        return "math"
+    f = s["font"].lower()
+    bold = bool(s["flags"] & 16) or "bold" in f
+    ital = bool(s["flags"] & 2) or "italic" in f or "oblique" in f
+    return ("b" if bold else "") + ("i" if ital else "") or "t"
+
+
+def _segments(spans: list[tuple[str, str]]) -> list[list[str]]:
+    """[(kind, text)] -> merged [[kind, text]]; whitespace between two math spans is math."""
+    segs: list[list[str]] = []
+    for k, t in spans:
+        if not t:
+            continue
+        segs.append([k, t])
+    for i in range(1, len(segs) - 1):  # whitespace-only between math runs
+        if (not segs[i][1].strip() and segs[i - 1][0] == "math" and segs[i + 1][0] == "math"):
+            segs[i][0] = "math"
+    out: list[list[str]] = []
+    for k, t in segs:
+        if out and out[-1][0] == k:
+            out[-1][1] += t
+        else:
+            out.append([k, t])
+    return out
+
+
+def pdf_rows(pdf: Path) -> list[list[dict]]:
+    """Per page, reading-order rows: {x0,y0,y1,segs,plain}. Lines sharing a baseline (justified
+    text is emitted word by word) are merged into one row."""
+    import pymupdf
+    pages = []
+    for page in pymupdf.open(str(pdf)):
+        lines = []
+        for b in page.get_text("dict")["blocks"]:
+            if b.get("type") != 0:
+                continue
+            for l in b["lines"]:
+                if l["spans"]:
+                    x0, y0, x1, y1 = l["bbox"]
+                    lines.append(((y0 + y1) / 2, x0, y0, y1, x1, l["spans"]))
+        lines.sort(key=lambda t: (t[0], t[1]))
+        rows: list[dict] = []
+        for cy, x0, y0, y1, x1, spans in lines:
+            if rows and abs(cy - rows[-1]["cy"]) <= 3.5:
+                r = rows[-1]
+                r["lines"].append((x0, spans))
+                r["y0"], r["y1"] = min(r["y0"], y0), max(r["y1"], y1)
+                r["x1"] = max(r["x1"], x1)
+            else:
+                rows.append({"cy": cy, "y0": y0, "y1": y1, "x1": x1, "lines": [(x0, spans)]})
+        for r in rows:
+            r["lines"].sort(key=lambda t: t[0])
+            flat: list[tuple[str, str]] = []
+            for _, spans in r["lines"]:
+                if flat and not flat[-1][1][-1:].isspace() and not spans[0]["text"][:1].isspace():
+                    flat.append(("t", " "))
+                flat += [(_span_kind(s), s["text"]) for s in spans]
+            r["x0"] = r["lines"][0][0]
+            r["segs"] = _segments(flat)
+            r["plain"] = "".join(t for _, t in r["segs"])
+            del r["lines"]
+        pages.append(rows)
+    return pages
+
+
+def _join_emphasis(text: str) -> str:
+    """An italic/bold run wrapped over two rows ("*two-*\\n*temperature*") is one run; a hyphen at
+    the end of a row is the author's hyphen (Word does not auto-hyphenate): keep it, join without
+    a space ("two-temperature", and URLs wrapped after a hyphen)."""
+    text = re.sub(r"(\*{1,3})\n\1(?!\*)", "\n", text)
+    text = re.sub(r"(?<=\w)-\n(?=[a-z])", "-", text)
+    return re.sub(r"(?<=\S/\S)-\n(?=\S)|(?<=//\S\S)\S*-\n(?=\S)", lambda m: m.group(0).replace("\n", ""), text)
+
+
+def _is_display(row: dict, mode: float) -> bool:
+    if row["x0"] < mode + 20 or not any(k == "math" and t.strip() for k, t in row["segs"]):
+        return False
+    return bool(_EQNUM_PLAIN.fullmatch("".join(t for k, t in row["segs"] if k != "math")))
+
+
+def _heading_level(t: str) -> int:
+    return 3 if re.match(r"^([a-z]\.\d|\d+\.\d|Tahap\b)", t) else 2
+
+
 def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
-    """Return (markdown, [(src_png, attachment_name)], n_placeholders)."""
-    pages = C.strip_layout(C.pdf_pages(pdf), cover_pages)
+    """Return (markdown, [(src_png, attachment_name)], n_placeholders).
+    Math-font runs become EQ-PLACEHOLDER comments (display: eq-P-K, inline: ieq-P-K)."""
+    from collections import Counter
+    prows = pdf_rows(pdf)
+    drops = dict(C.layout_drops([[r["plain"] for r in rows] for rows in prows], cover_pages))
     figs = pdf_figures(pdf, cover_pages, tmp)
     fig_out: list[tuple[Path, str]] = []
-    blocks: list[tuple[str, str]] = []  # (kind, text)  kind: para|head|eq|img
+    blocks: list[list] = []  # [kind, payload, open]
+    # justified text: most long rows end at the right margin; then a row that ends well before
+    # it is the last row of a paragraph
+    longrows = [r for rows in prows for r in rows if len(r["plain"].strip()) >= 60]
+    rmax = max((r["x1"] for r in longrows), default=0)
+    justified = bool(longrows) and sum(r["x1"] >= rmax - 3 for r in longrows) / len(longrows) >= 0.5
     n_ph = 0
-    carry: list[str] | None = None  # open paragraph continuing across a page
+    inline: dict[str, tuple[int, str]] = {}
 
-    def flush(buf, page_blocks):
-        nonlocal carry
-        if buf:
-            page_blocks.append(("para", list(buf)))
-            buf.clear()
-
-    for no, lines in pages:
-        fl = C.math_flags(lines)
-        page_blocks: list = []
-        buf: list[str] = []
-        eq: list[str] = []
-        k = 0
-        prev_raw = ""
-        for ln, m in zip(lines + [""], fl + [False]):
-            if m:
-                flush(buf, page_blocks)
-                eq.append(ln)
+    def row_md(row: dict, no: int) -> str:
+        out = []
+        for k, t in row["segs"]:
+            if k == "math":
+                raw = t.strip()
+                if not raw:
+                    out.append(" ")
+                    continue
+                if re.fullmatch(r"[,.;:]+", raw):
+                    out.append(esc_chars(raw))
+                    continue
+                tail = re.search(r"[,.;:]+$", raw)
+                if tail and len(raw) > len(tail.group(0)):
+                    raw, punct = raw[:tail.start()], tail.group(0)
+                else:
+                    punct = ""
+                key = f"\x00I{len(inline)}\x00"
+                inline[key] = (no, raw)
+                out.append(key + esc_chars(punct))
                 continue
-            if eq:
-                k += 1
-                page_blocks.append(("eq", (no, k, list(eq))))
-                eq.clear()
-            if ln.strip():
-                if buf and new_paragraph(prev_raw, ln):
-                    flush(buf, page_blocks)
-                buf.append(ln.strip())
-                prev_raw = ln
-            else:
-                flush(buf, page_blocks)
-        # cross-page paragraph continuation
-        if (page_blocks and page_blocks[0][0] == "para" and blocks and blocks[-1][0] == "para_open"
-                and not CAPTION.match(page_blocks[0][1][0])):
-            prev = blocks.pop()[1]
-            page_blocks[0] = ("para", prev + page_blocks[0][1])
-        # figures for this page
+            lead, core, trail = re.match(r"^(\s*)(.*?)(\s*)$", t, re.S).groups()
+            core = esc_chars(core)
+            if core and "b" in k and "i" in k:
+                core = f"***{core}***"
+            elif core and "b" in k:
+                core = f"**{core}**"
+            elif core and "i" in k:
+                core = f"*{core}*"
+            out.append(lead + core + trail)
+        s = "".join(out)
+        s = re.sub(r"(?<=[\w)\]])(\x00I\d+\x00)", r" \1", s)
+        return re.sub(r"(\x00I\d+\x00)(?=[\w(\[])", r"\1 ", s)
+
+    for pi, rows in enumerate(prows):
+        no = pi + 1
+        if pi < cover_pages:
+            continue
+        rows = [r for i, r in enumerate(rows) if i not in drops.get(no, set())]
+        body = [r for r in rows if len(r["plain"].strip()) >= 30 and not _is_display(r, 0)]
+        mode = Counter(round(r["x0"]) for r in body).most_common(1)[0][0] if body else 0
         imgs = list(figs.get(no, []))
-        placed: list = []
-        for kind, val in page_blocks:
-            if kind == "para" and CAPTION.match(val[0]) and imgs:
+        items: list[list] = []   # [kind, payload]
+        buf: list[str] = []
+        first_x = None
+        buf_full, buf_first = False, ""
+        prev = None
+        k_eq = 0
+
+        def flush():
+            nonlocal buf, first_x
+            if buf:
+                items.append(["para", list(buf), first_x])
+            buf, first_x = [], None
+
+        for r in rows:
+            txt = r["plain"].strip()
+            h = max(r["y1"] - r["y0"], 1)
+            gap = (r["y0"] - prev["y1"]) if prev else 0
+            if not txt:
+                flush()
+                prev = r
+                continue
+            if _is_display(r, mode):
+                flush()
+                if items and items[-1][0] == "eq" and gap <= 30:
+                    items[-1][1].append(txt)
+                else:
+                    k_eq += 1
+                    items.append(["eq", [txt], k_eq])
+            elif all(k in ("b", "bi") or not t.strip() for k, t in r["segs"]) and len(txt) <= 100:
+                flush()
+                if (items and items[-1][0] == "head" and gap <= 1.8 * h and not _ENUM.match(txt)
+                        and not txt.startswith("Tahap")):
+                    items[-1][1] += " " + txt
+                else:
+                    items.append(["head", txt, None])
+            else:
+                is_li = txt.startswith("•")
+                ends = bool(prev) and bool(_SENT_END.search(prev["plain"].strip()))
+                new = bool(buf) and not prev["plain"].rstrip().endswith("-") and (
+                    is_li or gap > 1.2 * h
+                    or (justified and prev["x1"] < rmax - 25 and buf_full
+                        and not CAPTION.match(buf_first))
+                    or (_REFSTART.match(txt) and not prev["plain"].rstrip().endswith("-"))
+                    or (not CAPTION.match(buf_first)
+                        and (ends or prev["x1"] < rmax - 25) and r["x0"] - prev["x0"] >= 10)
+                    or (ends and bool(_ENUM.match(txt)))
+                    or (CAPTION.match(buf_first) and (
+                        re.search(r"[.!?]$", prev["plain"].strip())
+                        or (prev["x1"] < rmax - 25 and r["x0"] <= prev["x0"] - 10))))
+                if new or is_li or not buf:
+                    flush()
+                    if is_li:
+                        items.append(["li", [row_md(r, no).replace("•", "", 1).strip()], None])
+                        prev = r
+                        continue
+                if not buf:
+                    first_x = r["x0"]
+                    buf_full, buf_first = False, txt
+                buf_full = buf_full or r["x1"] >= rmax - 3
+                buf.append(row_md(r, no))
+            prev = r
+        flush()
+
+        # cross-page continuation of an open paragraph
+        if (items and items[0][0] == "para" and blocks and blocks[-1][2]
+                and (abs((items[0][2] or mode) - mode) < 10 or CAPTION.match(
+                    re.sub(r"^[*\s]+", "", blocks[-1][1][0])))
+                and not CAPTION.match(re.sub(r"[*\x00]|I\d+", "", items[0][1][0]).strip())):
+            prev_b = blocks.pop()
+            items[0][1] = prev_b[1] + items[0][1]
+        placed = []
+        for it in items:
+            if it[0] == "para" and imgs and CAPTION.match(re.sub(r"^[*\s]+", "", it[1][0])):
                 f = imgs.pop(0)
                 name = f"{slug}-fig-{len(fig_out) + 1:02d}.png"
                 fig_out.append((f, name))
-                placed.append(("img", name))
-            placed.append((kind, val))
+                placed.append(["img", name, False])
+            placed.append(it if it[0] != "para" else ["para", it[1], False])
         for f in imgs:
             name = f"{slug}-fig-{len(fig_out) + 1:02d}.png"
             fig_out.append((f, name))
-            placed.append(("img", name))
-        # mark the final paragraph as open if it does not end a sentence
-        for i, (kind, val) in enumerate(placed):
-            if kind == "para" and i == len(placed) - 1 and not re.search(r"[.!?:;]$", val[-1]):
-                kind = "para_open"
-            blocks.append((kind, val))
-    out: list[str] = []
-    for kind, val in blocks:
-        if kind in ("para", "para_open"):
-            text = C.normalise("\n".join(val)).replace("\n", " ")
-            text = re.sub(r"\s{2,}", " ", text)
-            if len(val) == 1 and is_heading(val[0]):
-                out.append("## " + esc(val[0].strip()))
+            placed.append(["img", name, False])
+        if placed and placed[-1][0] == "para":
+            lastline = re.sub(r"[*\s]+$", "", placed[-1][1][-1])
+            placed[-1][2] = not re.search(r"[.!?:;]$", lastline)
+        for kind, payload, extra in placed:
+            if kind == "eq":
+                blocks.append(["eq", (no, extra, payload), False])
             else:
-                out.append(esc(text))
+                blocks.append([kind, payload, extra if kind == "para" else False])
+        # eq numbering and placeholder ids are per page; inline ids assigned at render time
+
+    out: list[str] = []
+    ik: dict[int, int] = {}
+    li_run: list[str] = []
+
+    def put_inline(m):
+        nonlocal n_ph
+        pno, raw = inline[m.group(0)]
+        ik[pno] = ik.get(pno, 0) + 1
+        n_ph += 1
+        raw = raw.replace("--", "- -").replace("\n", " ")
+        return f"<!-- {C.PLACEHOLDER} page={pno} id=ieq-{pno}-{ik[pno]} raw: {raw} -->"
+
+    def flush_li():
+        if li_run:
+            out.append("\n".join(li_run))
+            li_run.clear()
+
+    for kind, payload, _ in blocks:
+        if kind != "li":
+            flush_li()
+        if kind == "para":
+            text = C.normalise(_join_emphasis("\n".join(payload))).replace("\n", " ")
+            text = re.sub(r"[ \t]{2,}", " ", text).strip()
+            text = esc_start(text)
+            out.append(re.sub(r"\x00I\d+\x00", put_inline, text))
+        elif kind == "li":
+            text = re.sub(r"[ \t]{2,}", " ", C.normalise("\n".join(payload)).replace("\n", " ")).strip()
+            li_run.append("- " + re.sub(r"\x00I\d+\x00", put_inline, text))
+        elif kind == "head":
+            out.append("#" * _heading_level(payload) + " " + esc(payload.strip()))
         elif kind == "eq":
-            no, k, raw = val
+            no, k, raws = payload
             n_ph += 1
-            rawtxt = "\n".join("    " + r.replace("--", "- -") for r in raw)
+            rawtxt = "\n".join("    " + r.replace("--", "- -") for r in raws)
             out.append(f"<!-- {C.PLACEHOLDER} page={no} id=eq-{no}-{k}\nraw-pdftext:\n{rawtxt}\n-->")
         elif kind == "img":
-            out.append(f"![Figure {val.rsplit('-', 1)[1][:2]}](attachments/{val})")
+            out.append(f"![Figure {payload.rsplit('-', 1)[1][:2]}]({payload})")
+    flush_li()
     return "\n\n".join(out) + "\n", fig_out, n_ph
 
 
@@ -336,7 +536,7 @@ def docx_to_markdown(docx: Path, tmp: Path, slug: str):
             name = f"{slug}-fig-{len(figs) + 1:02d}{p.suffix.lower()}"
             figs.append((p, name))
             seen[key] = name
-        return f"![{m.group(1)}](attachments/{seen[key]})"
+        return f"![{m.group(1)}]({seen[key]})"
 
     return rx.sub(sub, md), figs
 
@@ -432,7 +632,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
         title = re.sub(r"\\(.)", r"\1", title).strip()
         slug = slugify(title)
         # re-slug attachment names
-        md = md.replace(f"attachments/{slug0}-fig-", f"attachments/{slug}-fig-")
+        md = md.replace(f"({slug0}-fig-", f"({slug}-fig-")
         figs = [(p, n.replace(f"{slug0}-fig-", f"{slug}-fig-", 1)) for p, n in figs]
 
         plain = C.md_to_text(md)
@@ -482,9 +682,13 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
             for p, n in figs:
                 shutil.copyfile(p, sec_dir / "attachments" / n)
 
-        first = next((re.sub(r"\\(.)", r"\1", ln) for ln in md.split("\n\n")
-                      if ln.strip() and not ln.lstrip().startswith(("#", "!", "<", ">", "|", "$"))), "")
-        desc = re.split(r"(?<=[.!?])\s", first.strip(), maxsplit=1)[0][:300]
+        # description: first full sentence of the body's prose (no headings, lists, figures)
+        prose = re.sub(r"<!--.*?-->", " ", md, flags=re.S)
+        first = next((re.sub(r"\s+", " ", re.sub(r"\\(.)", r"\1", ln.replace("*", ""))).strip()
+                      for ln in prose.split("\n\n")
+                      if ln.strip() and not ln.lstrip().startswith(("#", "!", "<", ">", "|", "$", "- "))
+                      and len(ln.split()) >= 6), "")
+        desc = re.split(r"(?<=[.!?])\s+(?=[A-Z])", first, maxsplit=1)[0][:300]
 
         pending = ext == ".pdf"
         fm = {
@@ -560,7 +764,9 @@ def place(article: Path, content_root: Path) -> Path:
     (dest / "original").mkdir(exist_ok=True)
     shutil.move(str(src_dir / fm["source_file"]), dest / fm["source_file"])
     body = article.read_text(encoding="utf-8")
-    for a in set(re.findall(r"\(attachments/([^)]+)\)", body)):
+    for a in set(re.findall(r"!\[[^\]]*\]\((?:\./)?(?:attachments/)?([^)/]+)\)", body)):
+        if not (src_dir / "attachments" / a).exists():
+            continue
         (dest / "attachments").mkdir(exist_ok=True)
         shutil.move(str(src_dir / "attachments" / a), dest / "attachments" / a)
     new = dest / article.name

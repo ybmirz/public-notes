@@ -125,17 +125,8 @@ def _key(line: str) -> str:
 REMOVED: list[tuple[int, str]] = []  # (page, line) dropped by the last strip_layout call
 
 
-def strip_layout(pages: list[list[str]], cover_pages: int) -> list[tuple[int, list[str]]]:
-    """Drop the cover page(s), page-number lines and running headers/footers.
-
-    Declared removals (and nothing else):
-      * pages 1..cover_pages
-      * the first/last non-empty line of a page when it is a bare page number
-      * any of the first 2 / last 2 non-empty lines of a page whose digit-normalised
-        text appears among such edge lines on >= 3 pages (running header/footer);
-        only lines <= 100 chars, and not > 60 chars ending in . ! ? (that is prose)
-    Returns [(1-based page number, lines)].
-    """
+def layout_drops(pages: list[list[str]], cover_pages: int) -> list[tuple[int, set[int]]]:
+    """Indices of the layout-decoration lines of each kept page (see strip_layout)."""
     kept = [(i + 1, list(p)) for i, p in enumerate(pages) if i >= cover_pages]
 
     def edges(lines, n):
@@ -163,8 +154,23 @@ def strip_layout(pages: list[list[str]], cover_pages: int) -> list[tuple[int, li
             if candidate(lines[i]) and counts.get(_key(lines[i]), 0) >= 3:
                 drop.add(i)
         REMOVED.extend((no, lines[i].strip()) for i in sorted(drop))
-        out.append((no, [l for i, l in enumerate(lines) if i not in drop]))
+        out.append((no, drop))
     return out
+
+
+def strip_layout(pages: list[list[str]], cover_pages: int) -> list[tuple[int, list[str]]]:
+    """Drop the cover page(s), page-number lines and running headers/footers.
+
+    Declared removals (and nothing else):
+      * pages 1..cover_pages
+      * the first/last non-empty line of a page when it is a bare page number
+      * any of the first 2 / last 2 non-empty lines of a page whose digit-normalised
+        text appears among such edge lines on >= 3 pages (running header/footer);
+        only lines <= 100 chars, and not > 60 chars ending in . ! ? (that is prose)
+    Returns [(1-based page number, lines)].
+    """
+    return [(no, [l for i, l in enumerate(pages[no - 1]) if i not in drop])
+            for no, drop in layout_drops(pages, cover_pages)]
 
 
 FUNCS = {"exp", "log", "sin", "cos", "tan", "sinh", "cosh", "tanh", "lim", "max", "min",
@@ -173,7 +179,7 @@ _MATH_OP = re.compile("[∀-⋿←-⇿±×÷√∑∫]")
 _EQNUM = re.compile(r"^\(\d+(?:\.\d+)?\)$")
 
 
-_MATH_SUB = re.compile("[\U0001D400-\U0001D7FFℎ][A-Za-z]+")  # math-italic letter + glued subscript (𝐸foton)
+_MATH_SUB = re.compile("[\U0001D400-\U0001D7FFℎ][A-Za-z0-9,]+")  # math-italic letter + glued subscript (𝐸foton)
 
 
 def _prose_words(line: str, minlen: int) -> int:
@@ -295,7 +301,45 @@ def pdf_tokens(pdf: Path, cover_pages: int) -> list[str]:
                 keep.append(l)
             prev = m
         keep.append("")
-    return tokens("\n".join(keep))
+    return tokens(mark_ops(mark_math_alnum("\n".join(keep))))
+
+
+MATH_ALNUM = "[\U0001D400-\U0001D7FF\u210E]"
+MATH_MARK = "Ͱ"  # Greek => math_like(); prefixes a run of Mathematical Alphanumeric chars
+_MATH_RUN = re.compile(f"{MATH_ALNUM}+")
+
+
+def mark_math_alnum(text: str) -> str:
+    """PDF side only, BEFORE NFKC: a run of Mathematical Alphanumeric symbols (Cambria Math
+    italic letters) is an inline equation symbol. Mark it (so it counts as math-like) and
+    separate it from glued text ("𝑅merupakan" -> "ϑ𝑅 merupakan")."""
+    return _MATH_RUN.sub(lambda m: f" {MATH_MARK}{m.group(0)} ", text)
+
+
+_OPS = re.compile("[×±÷∓⋅∀-⋿←-⇿]")
+
+
+def mark_ops(text: str) -> str:
+    """Math operator glyphs (x, +-, <=, ->, ...) count as one math-like token, on BOTH sides
+    (PDF text and article prose outside math spans), so wrapping a lone operator in a math span
+    is accepted while plain-text operators still match."""
+    return _OPS.sub(f" {MATH_MARK}op ", text)
+
+
+def tolerated_pdf_only(toks: list[str]) -> bool:
+    """PDF-only tokens next to an article math span: math-like ones, plus up to 2 short
+    (<= 8 letters) words following a marked math symbol (subscripts such as Q_laser, F_th,lapisan)."""
+    after = 0
+    for t in toks:
+        if t.startswith(MATH_MARK):
+            after = 2
+        elif math_like(t):
+            pass
+        elif after and t.isalpha() and len(t) <= 8:
+            after -= 1
+        else:
+            return False
+    return True
 
 
 def pdf_all_words(pdf: Path) -> set[str]:
@@ -335,7 +379,8 @@ def docx_tokens(docx: Path) -> list[str]:
 
 
 def body_tokens(body: str, punct: bool = False) -> list[str]:
-    return tokens(md_to_text(body), punct=punct)
+    text = md_to_text(body)
+    return tokens(text, punct=punct) if punct else tokens(mark_ops(text))
 
 
 def article_root(content_root: Path) -> Path:

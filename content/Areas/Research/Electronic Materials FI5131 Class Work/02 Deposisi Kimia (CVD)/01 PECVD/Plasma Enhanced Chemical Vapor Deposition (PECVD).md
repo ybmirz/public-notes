@@ -22,13 +22,13 @@ conversion: "pdf-reviewed"
 cover_pages: 1
 aliases: []
 draft: false
-body_sha256: "e980ee955c571f6e503406127b59380336806f9241d8074a45e2f66338302730"
+body_sha256: "4507711ea3310f5da8eed54d0b73aacc77f67433bd69d517ff242185197a5911"
 ---
 ## PLASMA ENHANCED CHEMICAL VAPOR DEPOSITION
 
 ## (PECVD)
 
-## \1. Apa itu PECVD!
+## 1\. Apa itu PECVD!
 
 Plasma Enhanced Chemical Vapor Deposition (PECVD) merupakan pengembangan dari teknik CVD. Teknik ini pertama kali dikembangkan pada tahun 1960 untuk semikonduktor terutama Silikon Nitrida. Pengembangan teknik PECVD diawali oleh Curtins dan kawan-kawan pada tahun 1987 dengan meningkatkan frekuensi eksitasi plasma dalam rentang frekuensi yang sangat tinggi. Teknik PECVD menggunakan plasma untuk proses deposisinya. Jika gas diatomik (Hidrogen) dipanaskan pada suhu tertentu maka semua molekul akan terurai menjadi atom-atom dan terionisasi membentuk plasma. PECVD digunakan untuk fabrikasi film lapisan tipis Silikon Amorf dan film lapisan Karbon. Salah satu keuntungan penting dari proses PECVD adalah temperatur gas rendah dalam reaktor selama proses deposisi yang membuat cocok digunakan untuk berbagai substrat (Maslakah, 2015).
 
@@ -40,7 +40,7 @@ Salah satu keunggulan utama PECVD adalah kemampuannya untuk menurunkan temperatu
 
 Gambar 1. Reaktor PECVD yang digunakan di dalam penelitian (Usman, 2006).
 
-## \2. Tahapan prinsip kerja PECVD!
+## 2\. Tahapan prinsip kerja PECVD!
 
 Tahap 1. Evakuasi ruang reaktor Ruang reaktor dikosongkan menggunakan pompa vakum untuk mengurangi kontaminasi udara, uap air, dan gas yang tidak diinginkan. Tekanan dikondisikan sesuai parameter proses.
 
@@ -54,7 +54,7 @@ Tahap 5. Interaksi spesies aktif dengan substrat Spesies aktif bergerak menuju s
 
 Tahap 6. Pembentukan lapisan tipis Material yang terbentuk semakin berkembang pada permukaan substrat sehingga menghasilkan lapisan tipis. Ketebalan, struktur, morfologi, komposisi, dan sifat lapisan dipengaruhi oleh parameter deposisi (Jansen, 1998).
 
-## \3. Hasil Menggunakan PECVD!
+## 3\. Hasil Menggunakan PECVD!
 
 ![Figure 02](attachments/plasma-enhanced-chemical-vapor-deposition-pecvd-fig-02.png)
 
@@ -64,13 +64,13 @@ Gambar 2. Citra SEM graphene yang ditumbuhkan pada substrat tembaga menggunakan 
 
 Gambar 3. Citra SEM penampang lintang Ag/Grafena dengan pembesaran (a)
 
-\3.000×, (b) 10.000×, dan (c) 20.000× Pada gambar ini terlihat bahwa terbentuk grafena yang terdeposisi pada butiran katalis Ag. Keberadaan grafena ini dikonfirmasi melalui karakterisasi serapan UV-Vis (Roshikin, 2012).
+3\.000×, (b) 10.000×, dan (c) 20.000× Pada gambar ini terlihat bahwa terbentuk grafena yang terdeposisi pada butiran katalis Ag. Keberadaan grafena ini dikonfirmasi melalui karakterisasi serapan UV-Vis (Roshikin, 2012).
 
 ![Figure 04](attachments/plasma-enhanced-chemical-vapor-deposition-pecvd-fig-04.png)
 
 Gambar 4. SEM dari permukaan deposisi lapisan p–Si pada tekanan total (a) 0,0015 Torr; (b) 0,05 Torr; dan (c) 0,1 Torr Pada gambar ini terlihat bahwa yang memperlihatkan butiran kristal dengan orientasi berbeda dan dibatasi oleh batas butir. Struktur ini lebih teratur dan memiliki ukuran butir yang lebih besar (Ichikawa dkk., 2000).
 
-## \4. Sifat-sifat yang dihasilkan PECVD!
+## 4\. Sifat-sifat yang dihasilkan PECVD!
 
 Sifat-sifat yang dihasilkan dari PECVD antara lain yaitu:
 
@@ -80,7 +80,7 @@ b. Sifat listrik: Graphene memiliki sifat listrik yang sangat menarik karena ele
 
 c. Sifat termal: Graphene dikenal memiliki kemampuan menghantarkan panas yang sangat baik. Konduktivitas termal yang tinggi pada graphene berkualitas baik.
 
-## \5. Aplikasi dari hasil PECVD!
+## 5\. Aplikasi dari hasil PECVD!
 
 Keunggulan PECVD Systems menjadikannya teknologi pilihan untuk berbagai aplikasi industri. Berikut adalah tujuh aplikasi utama yang memanfaatkan teknologi deposisi plasma ini:
 

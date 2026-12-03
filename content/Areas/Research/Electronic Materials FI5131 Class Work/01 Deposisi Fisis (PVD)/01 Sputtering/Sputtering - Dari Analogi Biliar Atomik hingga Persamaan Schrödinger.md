@@ -24,7 +24,7 @@ section: Sputtering
 order: 1
 conversion: authored
 aliases:
-  - "Areas/Research/FI5131-Sputtering/Sputtering---Dari-Analogi-Biliar-Atomik-hingga-Persamaan-Schrödinger"
+  - "../../../FI5131-Sputtering/Sputtering---Dari-Analogi-Biliar-Atomik-hingga-Persamaan-Schrödinger"
 draft: false
 body_sha256: "4ef109e77d7c133977eb28da016fbf599c1d161656742b08bb10858aff48f016"
 ---

@@ -26,6 +26,19 @@ git diff --name-only origin/v4...HEAD | python classwork/changed_paths_ok.py   #
 Options: `--content-root` (default `content/`), `--manifest`, `--review-dir` (page PNGs at 110 dpi, default `classwork/.review/`, git-ignored).
 Exit codes of ingest: 0 ok, 2 error, 3 = no topic matched: article is a draft in `_unsorted/` with `chapter: ""`; an agent sets chapter/section (frontmatter only) and runs `place`.
 
+## Adding a paper you received (e.g. on WhatsApp)
+Save the file, then from the repo root (after `gh auth login` once):
+```
+classwork/add-paper.sh ~/Downloads/<file>.pdf --name "Nama Lengkap" --nim 2022xxxx [--program "Magister Fisika"]
+```
+It branches from `origin/v4`, converts, runs Claude Code headless only when a PDF has equations or the topic is unknown
+(frontmatter + equation placeholders only), seals, runs `verify.py --base origin/v4`, the path guard and a Quartz build
+with KaTeX scan, commits, asks "Publish?", then pushes, opens a PR and squash-merges it (`deploy.yml` publishes).
+`--pr-only` leaves the PR open for review; `--no-agent` stops instead of calling Claude. Unknown NIM: `--nim 00000000`.
+
+Fixing an author's NIM later: edit only the frontmatter (`authors[].nim`, the `author/<nim>` tag) and the
+`classwork/manifest.csv` row, run `classwork/.venv/bin/python classwork/ingest.py refresh`, commit. The body hash is unaffected.
+
 ## Pipeline
 1. Author fields: CLI > `submission.json` (nama, nim; optionally judul, topik, bahasa, program, jenis_deposisi) > `manifest.csv` row (matched by file name) > PDF cover page. Title: given, else cover "Judul", else the document's first heading / first line. Language: id/en stopword heuristic. Chapter/section/topic: `topics.yml` (keyword in title wins, else most hits in the first 3000 chars).
 2. DOCX: pandoc (`pypandoc_binary`) `--extract-media --wrap=none`, OMML to `$..$`/`$$..$$`; sealed immediately.

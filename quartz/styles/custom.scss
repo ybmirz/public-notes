@@ -1,3 +1,68 @@
 @use "./base.scss";
 
 // put your custom CSS here!
+
+// Reading comfort: a line length of about 72 characters and airy line spacing.
+article {
+  max-width: 72ch;
+  line-height: 1.7;
+}
+
+// Figures: centred, with a muted caption that stays readable.
+article figure {
+  display: block;
+  text-align: center;
+  margin: 1.5rem auto;
+
+  img,
+  svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    color: var(--gray);
+    font-size: 0.9em;
+    font-style: italic;
+    margin-top: 0.5rem;
+  }
+}
+
+// KaTeX takes the colour of its surroundings.
+.katex,
+.katex-display {
+  color: inherit;
+}
+
+// Tables: full width, light borders, a tinted header and zebra rows.
+article table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+article .table-container > table {
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+article table th,
+article table td {
+  border: 1px solid var(--lightgray);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+article table th {
+  background-color: var(--highlight);
+  border-bottom: 1px solid var(--lightgray);
+}
+
+article table tbody tr:nth-child(even) td {
+  background-color: color-mix(in srgb, var(--lightgray) 35%, transparent);
+}

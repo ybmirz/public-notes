@@ -1,0 +1,664 @@
+#!/usr/bin/env python3
+"""Ingest FI5131 class papers (PDF/DOCX) into the class-work "book".
+
+  ingest.py FILE... [--nim N --name X ...]     convert files
+  ingest.py --inbox classwork/inbox/           convert every <dir>/{source, submission.json}
+  ingest.py seal ARTICLE.md                    write body_sha256 (and finish pdf-pending -> pdf-reviewed)
+  ingest.py place ARTICLE.md                   move an _unsorted article to its chapter/section folder
+  ingest.py refresh                            regenerate chapter index.md + Kontributor.md tables
+
+Exit codes: 0 ok, 2 error (missing name/NIM, bad input), 3 = needs agent metadata
+(no topic matched: chapter is "" and the article sits in _unsorted/).
+
+See classwork/README.md.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unicodedata
+from pathlib import Path
+from urllib.parse import quote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yaml  # noqa: E402
+
+import cwlib as C  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+MANIFEST = HERE / "manifest.csv"
+MANIFEST_COLS = ["file", "nim", "name", "program", "title", "chapter", "section",
+                 "topic", "lang", "note"]
+TOPICS = HERE / "topics.yml"
+REVIEW_DIR = HERE / ".review"
+
+
+class IngestError(Exception):
+    pass
+
+
+# --------------------------------------------------------------------------- #
+# small utilities
+# --------------------------------------------------------------------------- #
+def slugify(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "untitled"
+
+
+def safe_name(s: str) -> str:
+    s = re.sub(r'[\\/:*?"<>|#^\[\]]+', " ", s)
+    return re.sub(r"\s+", " ", s).strip(" .") or "Untitled"
+
+
+def esc(text: str) -> str:
+    """Escape markdown-special characters in extracted PDF prose."""
+    text = re.sub(r"([\\*_\[\]<>$`|~{}])", r"\\\1", text)
+    return re.sub(r"^(\s*)([#+\-]|\d+[.)])", r"\1\\\2", text)
+
+
+STOP = {
+    "id": {"yang", "dan", "di", "dengan", "untuk", "pada", "adalah", "dari", "dalam", "ini",
+           "itu", "atau", "dapat", "oleh", "tidak", "sebagai", "akan", "karena", "juga"},
+    "en": {"the", "and", "of", "to", "in", "is", "that", "for", "with", "as", "by", "this",
+           "are", "from", "which", "be", "on", "an"},
+}
+
+
+def guess_lang(text: str) -> str:
+    toks = [t.lower() for t in C.tokens(text)[:4000]]
+    sc = {k: sum(1 for t in toks if t in v) for k, v in STOP.items()}
+    return "id" if sc["id"] >= sc["en"] else "en"
+
+
+def load_rules() -> list[dict]:
+    return yaml.safe_load(TOPICS.read_text())["rules"] if TOPICS.exists() else []
+
+
+def match_topic(title: str, text: str) -> dict | None:
+    def hits(rule, hay):
+        return sum(len(re.findall(rf"(?<!\w){re.escape(k)}(?!\w)", hay, re.I))
+                   for k in rule["keywords"])
+    rules = load_rules()
+    for r in rules:
+        if hits(r, title):
+            return r
+    best = max(rules, key=lambda r: hits(r, text[:3000]), default=None)
+    return best if best and hits(best, text[:3000]) else None
+
+
+def read_manifest(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def upsert_manifest(path: Path, row: dict) -> None:
+    rows = read_manifest(path)
+    for r in rows:
+        if r.get("file") == row["file"] and r.get("nim") == row["nim"]:
+            r.update({k: v for k, v in row.items() if v not in (None, "")})
+            break
+    else:
+        rows.append(row)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=MANIFEST_COLS, extrasaction="ignore", restval="")
+        w.writeheader()
+        w.writerows(rows)
+
+
+# --------------------------------------------------------------------------- #
+# PDF -> markdown
+# --------------------------------------------------------------------------- #
+CAPTION = re.compile(r"^(Gambar|Figure|Fig\.?)\s*\d", re.I)
+NUMHEAD = re.compile(r"^(\d+(\.\d+)*\.?|[IVX]+\.|BAB\s+[IVXL\d]+)\s+\S.{0,88}$")
+
+
+def is_heading(line: str) -> bool:
+    s = line.strip()
+    if len(s) > 90 or s.endswith((".", ",", ";")) and not re.fullmatch(r"[\dIVX.]+", s):
+        return False
+    if NUMHEAD.match(s) and not s.endswith(":"):
+        return True
+    letters = re.sub(r"[^A-Za-z]", "", s)
+    return s.isupper() and len(letters) >= 3 and len(s.split()) <= 8
+
+
+def pdf_figures(pdf: Path, cover_pages: int, tmp: Path) -> dict[int, list[Path]]:
+    """pdfimages -png; drop soft masks, cover-page images and any image whose content hash
+    occurs on >= 3 distinct pages (repeated logo). Returns {page: [png,...]}."""
+    listing = C.run(["pdfimages", "-list", str(pdf)]).stdout.decode().splitlines()[2:]
+    rows = []
+    for ln in listing:
+        p = ln.split()
+        if len(p) >= 3:
+            rows.append((int(p[0]), p[2]))
+    C.run(["pdfimages", "-png", str(pdf), str(tmp / "img")])
+    files = sorted(tmp.glob("img-*.png"))
+    by_page: dict[int, list[tuple[str, Path]]] = {}
+    for (page, typ), f in zip(rows, files):
+        if typ in ("smask", "mask"):
+            continue
+        by_page.setdefault(page, []).append((C.sha256_file(f), f))
+    pages_of: dict[str, set[int]] = {}
+    for page, lst in by_page.items():
+        for h, _ in lst:
+            pages_of.setdefault(h, set()).add(page)
+    out: dict[int, list[Path]] = {}
+    for page, lst in sorted(by_page.items()):
+        if page <= cover_pages:
+            continue
+        for h, f in lst:
+            if len(pages_of[h]) >= 3:
+                continue
+            out.setdefault(page, []).append(f)
+    return out
+
+
+def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
+    """Return (markdown, [(src_png, attachment_name)], n_placeholders)."""
+    pages = C.strip_layout(C.pdf_pages(pdf), cover_pages)
+    figs = pdf_figures(pdf, cover_pages, tmp)
+    fig_out: list[tuple[Path, str]] = []
+    blocks: list[tuple[str, str]] = []  # (kind, text)  kind: para|head|eq|img
+    n_ph = 0
+    carry: list[str] | None = None  # open paragraph continuing across a page
+
+    def flush(buf, page_blocks):
+        nonlocal carry
+        if buf:
+            page_blocks.append(("para", list(buf)))
+            buf.clear()
+
+    for no, lines in pages:
+        fl = C.math_flags(lines)
+        page_blocks: list = []
+        buf: list[str] = []
+        eq: list[str] = []
+        k = 0
+        for ln, m in zip(lines + [""], fl + [False]):
+            if m:
+                flush(buf, page_blocks)
+                eq.append(ln)
+                continue
+            if eq:
+                k += 1
+                page_blocks.append(("eq", (no, k, list(eq))))
+                eq.clear()
+            if ln.strip():
+                buf.append(ln.strip())
+            else:
+                flush(buf, page_blocks)
+        # cross-page paragraph continuation
+        if (page_blocks and page_blocks[0][0] == "para" and blocks and blocks[-1][0] == "para_open"
+                and not CAPTION.match(page_blocks[0][1][0])):
+            prev = blocks.pop()[1]
+            page_blocks[0] = ("para", prev + page_blocks[0][1])
+        # figures for this page
+        imgs = list(figs.get(no, []))
+        placed: list = []
+        for kind, val in page_blocks:
+            if kind == "para" and CAPTION.match(val[0]) and imgs:
+                f = imgs.pop(0)
+                name = f"{slug}-fig-{len(fig_out) + 1:02d}.png"
+                fig_out.append((f, name))
+                placed.append(("img", name))
+            placed.append((kind, val))
+        for f in imgs:
+            name = f"{slug}-fig-{len(fig_out) + 1:02d}.png"
+            fig_out.append((f, name))
+            placed.append(("img", name))
+        # mark the final paragraph as open if it does not end a sentence
+        for i, (kind, val) in enumerate(placed):
+            if kind == "para" and i == len(placed) - 1 and not re.search(r"[.!?:;]$", val[-1]):
+                kind = "para_open"
+            blocks.append((kind, val))
+    out: list[str] = []
+    for kind, val in blocks:
+        if kind in ("para", "para_open"):
+            text = C.normalise("\n".join(val)).replace("\n", " ")
+            text = re.sub(r"\s{2,}", " ", text)
+            if len(val) == 1 and is_heading(val[0]):
+                out.append("## " + esc(val[0].strip()))
+            else:
+                out.append(esc(text))
+        elif kind == "eq":
+            no, k, raw = val
+            n_ph += 1
+            rawtxt = "\n".join("    " + r.replace("--", "- -") for r in raw)
+            out.append(f"<!-- {C.PLACEHOLDER} page={no} id=eq-{no}-{k}\nraw-pdftext:\n{rawtxt}\n-->")
+        elif kind == "img":
+            out.append(f"![Figure {val.rsplit('-', 1)[1][:2]}](attachments/{val})")
+    return "\n\n".join(out) + "\n", fig_out, n_ph
+
+
+def cover_fields(pages: list[list[str]]) -> dict:
+    lines = [l.strip() for l in pages[0] if l.strip()]
+    text = "\n".join(lines)
+    f: dict = {}
+    m = re.search(r"\b(\d{8})\b", text)
+    if m:
+        f["nim"] = m.group(1)
+    for key, pat in (("name", r"(?:Nama|Name|Oleh|By)\b\s*[:\-]?\s*(.*)"),
+                     ("program", r"Program\s+Studi\s*[:\-]?\s*(.*)"),
+                     ("title", r"Judul\s*[:\-]?\s*(.*)")):
+        for i, l in enumerate(lines):
+            mm = re.match(pat, l, re.I)
+            if mm:
+                v = mm.group(1).strip()
+                if not v and i + 1 < len(lines):
+                    v = lines[i + 1]
+                v = re.sub(r"\b\d{8}\b", "", v).strip(" :-")
+                if v:
+                    f[key] = v
+                    break
+    if "title" not in f:
+        skip = re.compile(r"^(tugas|makalah|mata kuliah|institut|program|fakultas|disusun|dosen|"
+                          r"oleh|nama|nim|fi\d{4})\b|:", re.I)
+        t = []
+        for l in lines[:10]:
+            if skip.search(l):
+                if t:
+                    break
+                continue
+            t.append(l)
+            if len(t) == 3:
+                break
+        if t:
+            f["title"] = " ".join(t)
+    return f
+
+
+def first_title_line(pages: list[tuple[int, list[str]]]) -> str:
+    for _, lines in pages:
+        for l in lines:
+            if l.strip():
+                return l.strip()
+    return ""
+
+
+# --------------------------------------------------------------------------- #
+# DOCX -> markdown
+# --------------------------------------------------------------------------- #
+def docx_to_markdown(docx: Path, tmp: Path, slug: str):
+    md = C.docx_markdown(docx, tmp)
+    figs: list[tuple[Path, str]] = []
+    seen: dict[str, str] = {}
+    rx = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)[^)]*\)(\{[^}]*\})?")
+
+    def sub(m):
+        p = Path(m.group(2))
+        if not p.is_absolute():
+            p = Path.cwd() / p
+        if not p.exists():
+            return m.group(0)
+        key = str(p)
+        if key not in seen:
+            name = f"{slug}-fig-{len(figs) + 1:02d}{p.suffix.lower()}"
+            figs.append((p, name))
+            seen[key] = name
+        return f"![{m.group(1)}](attachments/{seen[key]})"
+
+    return rx.sub(sub, md), figs
+
+
+# --------------------------------------------------------------------------- #
+# placement
+# --------------------------------------------------------------------------- #
+def find_section_dir(chapter_dir: Path, section: str) -> Path:
+    if chapter_dir.is_dir():
+        nums = [0]
+        for d in sorted(chapter_dir.iterdir()):
+            m = re.match(r"^(\d\d) (.+)$", d.name)
+            if d.is_dir() and m:
+                nums.append(int(m.group(1)))
+                if m.group(2).casefold() == section.casefold():
+                    return d
+        n = max(nums) + 1
+    else:
+        n = 1
+    return chapter_dir / f"{n:02d} {safe_name(section)}"
+
+
+def read_article(p: Path):
+    parts = C.split_frontmatter(p.read_bytes())
+    if parts is None:
+        return None
+    return parts[0], C.parse_frontmatter(parts[0]), parts[1]
+
+
+def all_articles(root: Path):
+    for p in sorted(root.rglob("*.md")) if root.exists() else []:
+        if p.name in ("index.md", "Kontributor.md") or "attachments" in p.parts:
+            continue
+        r = read_article(p)
+        if r and r[1].get("authors"):
+            yield p, r[1]
+
+
+def norm_title(t: str) -> str:
+    return re.sub(r"\W+", " ", t, flags=re.U).strip().casefold()
+
+
+# --------------------------------------------------------------------------- #
+# ingest one file
+# --------------------------------------------------------------------------- #
+def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
+                year: int, review_dir: Path) -> tuple[Path, int]:
+    src = Path(src)
+    ext = src.suffix.lower()
+    if ext not in (".pdf", ".docx"):
+        raise IngestError(f"{src.name}: only PDF and DOCX are accepted")
+    root = C.article_root(content_root)
+    sha = C.sha256_file(src)
+    row = next((r for r in read_manifest(manifest) if r["file"] == src.name), {})
+    cover = {}
+    cover_pages = 0
+    pages_raw = None
+    if ext == ".pdf":
+        pages_raw = C.pdf_pages(src)
+        cover_pages = C.detect_cover(pages_raw)
+        if cover_pages:
+            cover = cover_fields(pages_raw)
+
+    def pick(key):  # CLI/submission > manifest > cover
+        for d in (meta, row, cover):
+            if d.get(key):
+                return str(d[key]).strip()
+        return ""
+
+    name, nim, program = pick("name"), pick("nim"), pick("program")
+    if not (name and nim):
+        raise IngestError(f"{src.name}: missing author fields ({'name ' if not name else ''}"
+                          f"{'nim' if not nim else ''}); give submission.json, a manifest.csv row "
+                          f"or a cover page")
+    if not re.fullmatch(r"\d{8}", nim):
+        raise IngestError(f"{src.name}: NIM must be 8 digits, got {nim!r}")
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp = Path(td)
+        slug0 = "tmp"
+        if ext == ".docx":
+            md, figs = docx_to_markdown(src, tmp, slug0)
+            h = re.search(r"(?m)^#{1,6}\s+(.+?)\s*#*$", md)
+            inferred_title = h.group(1).strip() if h else src.stem
+            n_ph = 0
+        else:
+            md, figs, n_ph = pdf_to_markdown(src, cover_pages, tmp, slug0)
+            pg = C.strip_layout(pages_raw, cover_pages)
+            for pno, ln in C.REMOVED:
+                print(f"  layout removed (p{pno}): {ln}", file=sys.stderr)
+            inferred_title = first_title_line(pg) or src.stem
+        title = pick("title") or inferred_title
+        title = re.sub(r"\\(.)", r"\1", title).strip()
+        slug = slugify(title)
+        # re-slug attachment names
+        md = md.replace(f"attachments/{slug0}-fig-", f"attachments/{slug}-fig-")
+        figs = [(p, n.replace(f"{slug0}-fig-", f"{slug}-fig-", 1)) for p, n in figs]
+
+        plain = C.md_to_text(md)
+        lang = pick("lang") or guess_lang(plain)
+        chapter, section, topic = pick("chapter"), pick("section"), pick("topic")
+        if not chapter:
+            r = match_topic(title, plain)
+            if r:
+                chapter, section = r["chapter"], r["section"]
+                topic = topic or r["topic"]
+        if chapter and chapter not in C.CHAPTERS:
+            raise IngestError(f"{src.name}: chapter must be pvd or cvd, got {chapter!r}")
+        needs_meta = not (chapter and section)
+
+        # resubmission: same NIM + same title -> replace in place
+        existing = next((p for p, fm in all_articles(root)
+                         if fm["authors"][0].get("nim") == nim
+                         and norm_title(str(fm.get("title", ""))) == norm_title(title)), None)
+        order = None
+        if existing:
+            sec_dir = existing.parent
+            old = read_article(existing)[1]
+            order = old.get("order")
+            chapter = old.get("chapter") or chapter
+            section = old.get("section") or section
+            needs_meta = not (chapter and section)
+            old_src = old.get("source_file")
+            if old_src and (sec_dir / old_src).exists():
+                (sec_dir / old_src).unlink()
+            for f in sec_dir.glob(f"attachments/{slug}-fig-*"):
+                f.unlink()
+            existing.unlink()
+        elif needs_meta:
+            sec_dir = root / C.UNSORTED
+        else:
+            sec_dir = find_section_dir(root / C.CHAPTERS[chapter], section)
+        if order is None and not needs_meta:
+            peers = [fm.get("order", 0) for p, fm in all_articles(sec_dir.parent)
+                     if p.parent == sec_dir] if sec_dir.parent.exists() else []
+            order = max([o for o in peers if isinstance(o, int)] + [0]) + 1
+
+        sec_dir.mkdir(parents=True, exist_ok=True)
+        (sec_dir / "original").mkdir(exist_ok=True)
+        shutil.copyfile(src, sec_dir / "original" / src.name)
+        if figs:
+            (sec_dir / "attachments").mkdir(exist_ok=True)
+            for p, n in figs:
+                shutil.copyfile(p, sec_dir / "attachments" / n)
+
+        first = next((re.sub(r"\\(.)", r"\1", ln) for ln in md.split("\n\n")
+                      if ln.strip() and not ln.lstrip().startswith(("#", "!", "<", ">", "|", "$"))), "")
+        desc = re.split(r"(?<=[.!?])\s", first.strip(), maxsplit=1)[0][:300]
+
+        pending = ext == ".pdf"
+        fm = {
+            "title": title,
+            "description": desc,
+            "authors": [{"name": name, "nim": nim, **({"program": program} if program else {})}],
+            "course": C.COURSE,
+            "lecturer": C.LECTURER,
+            "year": year,
+            "lang": lang,
+            "chapter": chapter or "",
+            "section": section or "",
+            "order": order or 0,
+            "tags": ["fi5131-classwork", f"author/{nim}"] + ([topic] if topic else []),
+            "source_file": f"original/{src.name}",
+            "source_sha256": sha,
+            "conversion": "pdf-pending" if pending else "docx-pandoc",
+            **({"cover_pages": cover_pages} if pending else {}),
+            "aliases": [],
+            "draft": bool(pending or needs_meta),
+        }
+        out = sec_dir / f"{safe_name(title)}.md"
+        fmtxt = yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=10000)
+        out.write_bytes(f"---\n{fmtxt}---\n".encode() + md.encode())
+        if not pending and not needs_meta:
+            seal(out)
+        if ext == ".pdf":
+            rd = review_dir / slug
+            rd.mkdir(parents=True, exist_ok=True)
+            C.run(["pdftoppm", "-r", "110", "-png", str(src), str(rd / "page")])
+
+    upsert_manifest(manifest, {"file": src.name, "nim": nim, "name": name, "program": program,
+                               "title": title, "chapter": chapter or "", "section": section or "",
+                               "topic": topic or "", "lang": lang})
+    return out, (C.NEEDS_METADATA if needs_meta else 0)
+
+
+# --------------------------------------------------------------------------- #
+# seal / place / refresh
+# --------------------------------------------------------------------------- #
+def seal(article: Path) -> None:
+    article = Path(article)
+    parts = C.split_frontmatter(article.read_bytes())
+    if parts is None:
+        raise IngestError(f"{article}: no frontmatter")
+    fm_text, body = parts
+    fm = C.parse_frontmatter(fm_text)
+    if fm.get("conversion") == "pdf-pending":
+        if C.PLACEHOLDER in body.decode("utf-8", "replace"):
+            print(f"{article.name}: placeholders remain; stays pdf-pending (draft)", file=sys.stderr)
+        elif fm.get("chapter") and fm.get("section"):
+            fm_text = C.set_field(fm_text, "conversion", "pdf-reviewed")
+            fm_text = C.set_field(fm_text, "draft", False)
+        else:
+            fm_text = C.set_field(fm_text, "conversion", "pdf-reviewed")
+    fm_text = C.set_field(fm_text, "body_sha256", C.sha256_bytes(body))
+    if not fm_text.endswith("\n"):
+        fm_text += "\n"
+    article.write_bytes(b"---\n" + fm_text.encode() + b"---\n" + body)
+    print(f"sealed {article.name}: {C.sha256_bytes(body)}")
+
+
+def place(article: Path, content_root: Path) -> Path:
+    article = Path(article)
+    _, fm, _ = read_article(article)
+    chapter, section = fm.get("chapter"), fm.get("section")
+    if chapter not in C.CHAPTERS or not section:
+        raise IngestError("set chapter (pvd|cvd) and section in the frontmatter first")
+    root = C.article_root(content_root)
+    dest = find_section_dir(root / C.CHAPTERS[chapter], section)
+    dest.mkdir(parents=True, exist_ok=True)
+    src_dir = article.parent
+    (dest / "original").mkdir(exist_ok=True)
+    shutil.move(str(src_dir / fm["source_file"]), dest / fm["source_file"])
+    body = article.read_text(encoding="utf-8")
+    for a in set(re.findall(r"\(attachments/([^)]+)\)", body)):
+        (dest / "attachments").mkdir(exist_ok=True)
+        shutil.move(str(src_dir / "attachments" / a), dest / "attachments" / a)
+    new = dest / article.name
+    shutil.move(str(article), new)
+    peers = [f.get("order", 0) for p, f in all_articles(root) if p.parent == dest and p != new]
+    txt = new.read_bytes()
+    fmt, bd = C.split_frontmatter(txt)
+    fmt = C.set_field(fmt, "order", max([o for o in peers if isinstance(o, int)] + [0]) + 1)
+    new.write_bytes(b"---\n" + fmt.encode() + b"---\n" + bd)
+    return new
+
+
+def _replace_table(path: Path, table: str, stub: str) -> None:
+    block = f"{C.TABLE_START}\n{table}\n{C.TABLE_END}"
+    if path.exists():
+        t = path.read_text(encoding="utf-8")
+        if C.TABLE_START in t and C.TABLE_END in t:
+            a, b = t.index(C.TABLE_START), t.index(C.TABLE_END) + len(C.TABLE_END)
+            t = t[:a] + block + t[b:]
+        else:
+            t = t.rstrip("\n") + "\n\n" + block + "\n"
+    else:
+        t = stub + "\n" + block + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(t, encoding="utf-8")
+
+
+def refresh(content_root: Path) -> None:
+    """Regenerate (between markers) each chapter index.md section list and Kontributor.md.
+    The top-level index.md is hand-written and never touched."""
+    root = C.article_root(content_root)
+    arts = [(p, fm) for p, fm in all_articles(root) if not fm.get("draft")]
+    link = lambda p: quote(p.relative_to(root).as_posix().removesuffix(".md"))  # noqa: E731
+    cell = lambda s: str(s).replace("|", "\\|")  # noqa: E731
+    for code, cdir in C.CHAPTERS.items():
+        cpath = root / cdir
+        if not cpath.is_dir():
+            continue
+        lines = []
+        for sd in sorted(d for d in cpath.iterdir() if d.is_dir() and re.match(r"^\d\d ", d.name)):
+            items = sorted(((fm.get("order", 0), p, fm) for p, fm in arts if p.parent == sd),
+                           key=lambda x: (x[0], x[1].name))
+            lines.append(f"- **{sd.name[3:]}**")
+            for _, p, fm in items:
+                a = fm["authors"][0]
+                lines.append(f"  - [{fm['title']}]({quote(p.relative_to(cpath).as_posix().removesuffix('.md'))})"
+                             f" — {a['name']} ({a['nim']})")
+        stub = (f"---\ntitle: \"{cdir[3:]}\"\ntags: [fi5131-classwork]\n---\n"
+                "<!-- hand-written chapter intro goes here -->\n")
+        _replace_table(cpath / "index.md", "\n".join(lines) or "_(belum ada artikel)_", stub)
+    by: dict[tuple, list] = {}
+    for p, fm in arts:
+        a = fm["authors"][0]
+        by.setdefault((a["nim"], a["name"], a.get("program", "")), []).append((p, fm))
+    rows = ["| Nama | NIM | Program | Artikel |", "|---|---|---|---|"]
+    for (nim, name, prog), lst in sorted(by.items()):
+        links = "; ".join(f"[{cell(fm['title'])}]({link(p)})"
+                          for p, fm in sorted(lst, key=lambda x: x[1]["title"]))
+        rows.append(f"| {cell(name)} | {nim} | {cell(prog)} | {links} |")
+    stub = "---\ntitle: \"Kontributor\"\ntags: [fi5131-classwork]\n---\n"
+    _replace_table(root / "Kontributor.md", "\n".join(rows), stub)
+
+
+# --------------------------------------------------------------------------- #
+def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    ap_common = argparse.ArgumentParser(add_help=False)
+    ap_common.add_argument("--content-root", type=Path, default=C.DEFAULT_CONTENT_ROOT)
+    try:
+        if argv and argv[0] == "seal":
+            ap = argparse.ArgumentParser(parents=[ap_common])
+            ap.add_argument("cmd")
+            ap.add_argument("articles", nargs="+")
+            a = ap.parse_args(argv)
+            for x in a.articles:
+                seal(Path(x))
+            refresh(a.content_root)
+            return 0
+        if argv and argv[0] in ("place", "refresh"):
+            ap = argparse.ArgumentParser(parents=[ap_common])
+            ap.add_argument("cmd")
+            ap.add_argument("article", nargs="?")
+            a = ap.parse_args(argv)
+            if a.cmd == "place":
+                print(place(Path(a.article), a.content_root))
+            refresh(a.content_root)
+            return 0
+        ap = argparse.ArgumentParser(description=__doc__, parents=[ap_common],
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+        ap.add_argument("files", nargs="*", type=Path)
+        ap.add_argument("--inbox", type=Path)
+        ap.add_argument("--manifest", type=Path, default=MANIFEST)
+        ap.add_argument("--review-dir", type=Path, default=REVIEW_DIR)
+        ap.add_argument("--year", type=int, default=dt.date.today().year)
+        for k in ("nim", "name", "program", "title", "chapter", "section", "topic", "lang"):
+            ap.add_argument(f"--{k}")
+        a = ap.parse_args(argv)
+        jobs: list[tuple[Path, dict]] = []
+        cli = {k: getattr(a, k) for k in ("nim", "name", "program", "title", "chapter",
+                                          "section", "topic", "lang") if getattr(a, k)}
+        for f in a.files:
+            jobs.append((f, dict(cli)))
+        if a.inbox:
+            for d in sorted(p for p in a.inbox.iterdir() if p.is_dir()):
+                sub = d / "submission.json"
+                s = json.loads(sub.read_text()) if sub.exists() else {}
+                m = {"name": s.get("nama"), "nim": s.get("nim"), "program": s.get("program"),
+                     "title": s.get("judul"), "topic": s.get("topik"), "lang": s.get("bahasa")}
+                jd = (s.get("jenis_deposisi") or "").lower()
+                if jd.startswith("fis"):
+                    m["chapter"] = "pvd"
+                elif jd.startswith("kim"):
+                    m["chapter"] = "cvd"
+                m = {k: v for k, v in m.items() if v}
+                srcs = [p for p in d.iterdir() if p.suffix.lower() in (".pdf", ".docx")]
+                if len(srcs) != 1:
+                    raise IngestError(f"{d}: expected exactly one PDF/DOCX, found {len(srcs)}")
+                jobs.append((srcs[0], {**m, **cli}))
+        if not jobs:
+            ap.error("give files or --inbox")
+        code = 0
+        for f, meta in jobs:
+            out, rc = ingest_file(f, meta, a.content_root, a.manifest, a.year, a.review_dir)
+            print(f"{'NEEDS-METADATA ' if rc else ''}{out}")
+            code = max(code, rc)
+        refresh(a.content_root)
+        return code
+    except (IngestError, FileNotFoundError, KeyError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

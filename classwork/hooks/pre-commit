@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs classwork/verify.py when staged files touch classwork/ or the class-work content folder.
+top=$(git rev-parse --show-toplevel) || exit 0
+[ -f "$top/classwork/verify.py" ] || exit 0
+git diff --cached --name-only | grep -q -e '^classwork/' -e '^content/Areas/Research/Electronic Materials FI5131 Class Work/' || exit 0
+py="$top/classwork/.venv/bin/python"
+[ -x "$py" ] || py=python3
+echo "classwork: running verify.py"
+"$py" "$top/classwork/verify.py" || { echo "classwork: verify failed; commit blocked" >&2; exit 1; }

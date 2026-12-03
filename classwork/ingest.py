@@ -59,7 +59,8 @@ def safe_name(s: str) -> str:
 def esc(text: str) -> str:
     """Escape markdown-special characters in extracted PDF prose."""
     text = re.sub(r"([\\*_\[\]<>$`|~{}])", r"\\\1", text)
-    return re.sub(r"^(\s*)([#+\-]|\d+[.)])", r"\1\\\2", text)
+    text = re.sub(r"^(\s*)(\d+)([.)])", r"\1\2\\\3", text)  # "1." -> "1\." (no list)
+    return re.sub(r"^(\s*)([#+\-])", r"\1\\\2", text)
 
 
 STOP = {
@@ -126,8 +127,25 @@ def is_heading(line: str) -> bool:
         return False
     if NUMHEAD.match(s) and not s.endswith(":"):
         return True
+    if re.fullmatch(r"[a-z]\.\s+[A-Z0-9][A-Z0-9 ()/,&-]+", s):  # "a. FUNDAMENTAL LASER ABLATION"
+        return True
     letters = re.sub(r"[^A-Za-z]", "", s)
     return s.isupper() and len(letters) >= 3 and len(s.split()) <= 8
+
+
+_ENUM = re.compile(r"^((?:\d+\.|[a-z]\.|\([a-z0-9]\)|(?:Tahap|Langkah|Step)\s+\d+\.))\s+[A-Z]")
+_SENT_END = re.compile(r"[.!?:;)]$")
+
+
+def new_paragraph(prev: str, cur: str) -> bool:
+    """Layout-only paragraph break (no blank line in pdftotext output): a first-line indent of
+    >= 3 columns deeper than the previous line, or a numbered/lettered item, right after a line
+    that ends a sentence (or a heading). Never changes a word, only where the paragraph breaks."""
+    ps, cs = prev.strip(), cur.strip()
+    if not ps or not (_SENT_END.search(ps) or is_heading(ps)):
+        return False
+    indent = lambda x: len(x) - len(x.lstrip())  # noqa: E731
+    return indent(cur) - indent(prev) >= 3 or bool(_ENUM.match(cs))
 
 
 def pdf_figures(pdf: Path, cover_pages: int, tmp: Path) -> dict[int, list[Path]]:
@@ -182,6 +200,7 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
         buf: list[str] = []
         eq: list[str] = []
         k = 0
+        prev_raw = ""
         for ln, m in zip(lines + [""], fl + [False]):
             if m:
                 flush(buf, page_blocks)
@@ -192,7 +211,10 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
                 page_blocks.append(("eq", (no, k, list(eq))))
                 eq.clear()
             if ln.strip():
+                if buf and new_paragraph(prev_raw, ln):
+                    flush(buf, page_blocks)
                 buf.append(ln.strip())
+                prev_raw = ln
             else:
                 flush(buf, page_blocks)
         # cross-page paragraph continuation
@@ -270,16 +292,27 @@ def cover_fields(pages: list[list[str]]) -> dict:
             t.append(l)
             if len(t) == 3:
                 break
+        t = [x for x in t if not re.fullmatch(r"[\d\s./-]+", x)]  # a lone year / number is no title
         if t:
             f["title"] = " ".join(t)
     return f
 
 
 def first_title_line(pages: list[tuple[int, list[str]]]) -> str:
+    """First non-empty line, plus directly following ALL-CAPS / "(...)" continuation lines
+    (a heading wrapped over several lines, e.g. "... DEPOSITION" / "(PECVD)")."""
     for _, lines in pages:
-        for l in lines:
-            if l.strip():
-                return l.strip()
+        lines = [l.strip() for l in lines if l.strip()]
+        if not lines:
+            continue
+        parts = [lines[0]]
+        if lines[0].isupper():
+            for l in lines[1:3]:
+                if (l.isupper() or l.startswith("(")) and len(" ".join(parts + [l])) <= 120:
+                    parts.append(l)
+                else:
+                    break
+        return " ".join(parts)
     return ""
 
 
@@ -560,7 +593,9 @@ def refresh(content_root: Path) -> None:
     The top-level index.md is hand-written and never touched."""
     root = C.article_root(content_root)
     arts = [(p, fm) for p, fm in all_articles(root) if not fm.get("draft")]
-    link = lambda p: quote(p.relative_to(root).as_posix().removesuffix(".md"))  # noqa: E731
+    # full path from the content root: with markdownLinkResolution "shortest" Quartz resolves
+    # "./x" and bare folder-relative links wrongly; a root-anchored path always resolves
+    link = lambda p: quote(p.relative_to(root.parents[2]).as_posix().removesuffix(".md"))  # noqa: E731
     cell = lambda s: str(s).replace("|", "\\|")  # noqa: E731
     for code, cdir in C.CHAPTERS.items():
         cpath = root / cdir
@@ -573,7 +608,7 @@ def refresh(content_root: Path) -> None:
             lines.append(f"- **{sd.name[3:]}**")
             for _, p, fm in items:
                 a = fm["authors"][0]
-                lines.append(f"  - [{fm['title']}]({quote(p.relative_to(cpath).as_posix().removesuffix('.md'))})"
+                lines.append(f"  - [{fm['title']}]({link(p)})"
                              f" — {a['name']} ({a['nim']})")
         stub = (f"---\ntitle: \"{cdir[3:]}\"\ntags: [fi5131-classwork]\n---\n"
                 "<!-- hand-written chapter intro goes here -->\n")

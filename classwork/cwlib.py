@@ -173,7 +173,11 @@ _MATH_OP = re.compile("[∀-⋿←-⇿±×÷√∑∫]")
 _EQNUM = re.compile(r"^\(\d+(?:\.\d+)?\)$")
 
 
+_MATH_SUB = re.compile("[\U0001D400-\U0001D7FFℎ][A-Za-z]+")  # math-italic letter + glued subscript (𝐸foton)
+
+
 def _prose_words(line: str, minlen: int) -> int:
+    line = _MATH_SUB.sub(" ", line)
     return sum(1 for w in re.findall(r"[A-Za-z]+", line)
                if len(w) >= minlen and w.lower() not in FUNCS)
 
@@ -182,7 +186,13 @@ def is_math_core(line: str) -> bool:
     """Equation line: contains '=' or a math-operator glyph and NO latin word of >= 4 letters
     (function names exp/log/sin/... excepted)."""
     s = line.strip()
-    return bool(s) and ("=" in s or _MATH_OP.search(s) is not None) and _prose_words(s, 4) == 0
+    if not s:
+        return False
+    if "=" in s:
+        return _prose_words(s, 4) == 0
+    # a bare operator glyph (e.g. the "x" in "3.000x, (b) 10.000x, dan (c)" of a caption)
+    # only makes an equation line when there is no 3-letter prose word either
+    return _MATH_OP.search(s) is not None and _prose_words(s, 3) == 0
 
 
 def is_math_cont(line: str) -> bool:

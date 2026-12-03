@@ -2,7 +2,6 @@
 title: "Sputtering: From Atomic Billiards to the Schrödinger Equation"
 description: "The long version of my FI5131 group talk on sputtering. A no-physics intro first, then every equation behind it derived step by step with full literature citations."
 date: 2026-12-02
-author: Mirza Hidayat
 lang: en
 tags:
   - research-notes
@@ -11,7 +10,23 @@ tags:
   - sputtering
   - thin-films
   - fi5131
+  - fi5131-classwork
+  - author/mirza-hidayat
+authors:
+  - name: "Mirza Hidayat"
+    nim: "TBD"
+    program: "Magister Fisika"
+course: "FI5131 Material Elektronik"
+lecturer: "Prof. Dr. Eng. Mikrajuddin Abdullah, M.Si."
+year: 2026
+chapter: pvd
+section: Sputtering
+order: 2
+conversion: authored
+aliases:
+  - "Areas/Research/FI5131-Sputtering/Sputtering---From-Atomic-Billiards-to-the-Schrödinger-Equation"
 draft: false
+body_sha256: "af17114f454364147bd0ccda379972e0c9b2822a196552dc07d7544788b393a0"
 ---
 
 > _this started as an 8–10 minute group talk for FI5131 Material Elektronik. ten minutes was not enough, so here's the long version._

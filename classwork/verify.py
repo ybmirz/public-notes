@@ -95,6 +95,8 @@ def base_check(path: Path, data: bytes, fm: dict, ref: str) -> list[str]:
     if old is None:
         return []
     ofm = C.parse_frontmatter(old[0])
+    if fm.get("conversion") == "authored" or ofm.get("conversion") == "authored":
+        return []  # the author's own post: editable by its author (hash still checked in check())
     if not ofm.get("body_sha256") or ofm.get("source_sha256") != fm.get("source_sha256"):
         return []  # was unsealed, or the original changed (re-submission)
     errs = []

@@ -1,5 +1,5 @@
 ---
-aliases: ["Welcome! 🛰️"]
+aliases: ["Welcome!-🛰️"]
 ---
 > ***I exist.' In thousands of agonies -- I exist.*** - the brothers karamazov
 

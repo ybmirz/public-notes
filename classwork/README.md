@@ -37,6 +37,9 @@ Exit codes of ingest: 0 ok, 2 error, 3 = no topic matched: article is a draft in
 - Hash = sha256 of all bytes after the line `---` closing the frontmatter, no normalisation.
 - Tokens = runs of Unicode letters/digits, case kept, after NFKC, quote unification, soft-hyphen removal, and joining `word-\nlower`. Punctuation/markup are not compared. Markdown syntax, comments, images and links' URLs are removed; `$..$`/`$$..$$` spans become one `<MATH>` token.
 - PDF side only: equation lines (contain `=` or a math glyph and no Latin word of >= 4 letters, plus contiguous short continuation lines) are removed; leftover PDF-only math-like tokens (<= 3 chars, digits, Greek/math glyphs, exp/log/...) are tolerated only directly next to a math span in the article.
+- Each contiguous block of PDF equation lines is one EQBLOCK token and each article math span one MATH token. A MATH run must sit opposite an EQBLOCK (any counts) or math-like PDF tokens; MATH opposite nothing, or an EQBLOCK opposite nothing (equation dropped), fails. `\text{}`/`\mathrm{}`/`\mbox{}`/`\operatorname{}` in a math span may not contain a Latin word of >= 4 letters that is absent from the original.
+- DOCX: punctuation is compared as well (sequence must be identical); PDF stays punctuation-insensitive.
+- `verify.py --base REF` (PR check `.github/workflows/classwork-verify.yml` uses `origin/<base_ref>`): an article that exists at REF with the same `source_sha256` must have byte-identical body and unchanged `body_sha256` (no re-seal unless the original changed).
 - Anything else inserted, deleted or substituted fails.
 
 ## Setup

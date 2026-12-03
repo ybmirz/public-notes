@@ -14,6 +14,13 @@ For every article .md (not index.md / Kontributor.md) under
       - PDF-only tokens that are math-like AND directly adjacent to a $...$/$$...$$ span
         in the article (the span is a sentinel token); sentinels with nothing opposite are fine
     Any other inserted / deleted / substituted word fails, with diff context.
+    PDF: each contiguous block of equation lines is ONE EQBLOCK token; each math span in the
+    article is a MATH token. MATH needs an opposite EQBLOCK (any counts) or math-like PDF tokens;
+    MATH opposite nothing and EQBLOCK opposite nothing both FAIL. \\text{..}-style commands in a
+    math span may not contain a >= 4-letter Latin word absent from the original.
+    DOCX: punctuation is compared too (sequence must be identical).
+    --base REF: body bytes/body_sha256 of an existing article must be unchanged unless its
+    original (source_sha256) changed.
     Also: sha256(original) must equal source_sha256; embedded images must exist.
  c. conversion: authored -> hash check only.
     EQ-PLACEHOLDER in a non-draft article fails. Non-draft articles must be sealed, have
@@ -24,6 +31,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,23 +42,36 @@ CTX = 6
 
 
 def fidelity(orig: list[str], body: list[str], is_pdf: bool) -> list[str]:
-    S = C.SENTINEL
+    S, E = C.SENTINEL, C.EQBLOCK
     sm = difflib.SequenceMatcher(None, orig, body, autojunk=False)
     errs = []
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
             continue
         a, b = orig[i1:i2], body[j1:j2]
-        if all(t == S for t in b):
-            if not a:
-                continue  # math span with nothing opposite (equation lines were excluded)
-            if is_pdf and all(C.math_like(t) for t in a):
-                nb = (j1 > 0 and body[j1 - 1] == S) or (j2 < len(body) and body[j2] == S)
-                if b or nb:
-                    continue
+        why = None
+        if any(t != S for t in b):
+            why = "prose differs"
+        elif is_pdf:
+            rest = [t for t in a if t != E]
+            nb = (j1 > 0 and body[j1 - 1] == S) or (j2 < len(body) and body[j2] == S)
+            if b:  # article has math span(s) here
+                if not a:
+                    why = "math span with no equation in the original (possible smuggled text)"
+                elif not all(C.math_like(t) for t in rest):
+                    why = "prose differs"
+            else:  # article has nothing here
+                if E in a:
+                    why = "equation of the original is missing from the article"
+                elif not (nb and all(C.math_like(t) for t in rest)):
+                    why = "prose deleted"
+        else:
+            why = "prose differs"
+        if why is None:
+            continue
         ctx_l = " ".join(body[max(0, j1 - CTX):j1])
         ctx_r = " ".join(body[j2:j2 + CTX])
-        errs.append(f"    {tag}: original has {a[:25]!r} / article has {b[:25]!r}"
+        errs.append(f"    {tag} ({why}): original has {a[:25]!r} / article has {b[:25]!r}"
                     f"\n      context: ...{ctx_l} [[here]] {ctx_r}...")
         if len(errs) >= 8:
             errs.append("    ... (more differences omitted)")
@@ -58,7 +79,34 @@ def fidelity(orig: list[str], body: list[str], is_pdf: bool) -> list[str]:
     return errs
 
 
-def check(path: Path, root: Path) -> tuple[bool, str]:
+def base_check(path: Path, data: bytes, fm: dict, ref: str) -> list[str]:
+    """Against git <ref>: an article whose original is unchanged must keep identical body bytes
+    and body_sha256 (no re-seal of an existing article)."""
+    top = subprocess.run(["git", "-C", str(path.parent), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if top.returncode:
+        return ["--base: not inside a git repository"]
+    top = Path(top.stdout.strip())
+    rel = path.resolve().relative_to(top.resolve()).as_posix()
+    r = subprocess.run(["git", "-C", str(top), "show", f"{ref}:{rel}"], capture_output=True)
+    if r.returncode:
+        return []  # new article
+    old = C.split_frontmatter(r.stdout)
+    if old is None:
+        return []
+    ofm = C.parse_frontmatter(old[0])
+    if not ofm.get("body_sha256") or ofm.get("source_sha256") != fm.get("source_sha256"):
+        return []  # was unsealed, or the original changed (re-submission)
+    errs = []
+    new_body = C.split_frontmatter(data)[1]
+    if new_body != old[1]:
+        errs.append(f"body bytes differ from {ref} although the original is unchanged")
+    if fm.get("body_sha256") != ofm.get("body_sha256"):
+        errs.append(f"body_sha256 changed vs {ref} although the original is unchanged (re-seal)")
+    return errs
+
+
+def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
     data = path.read_bytes()
     parts = C.split_frontmatter(data)
     if parts is None:
@@ -116,13 +164,19 @@ def check(path: Path, root: Path) -> tuple[bool, str]:
                     if cp and len(re.findall(r"\w+", "\n".join(pages[0]))) > C.COVER_WORD_LIMIT:
                         errs.append(f"page 1 has > {C.COVER_WORD_LIMIT} words; not a cover page")
                     otoks = C.pdf_tokens(orig, cp)
+                    known = C.pdf_all_words(orig)
                 else:
                     otoks = C.docx_tokens(orig)
-                btoks = C.body_tokens(text)
+                    known = {w.lower() for w in C.tokens(C.docx_markdown(orig))}
+                btoks = C.body_tokens(text, punct=not is_pdf)
                 ntok = len(btoks)
                 errs += fidelity(otoks, btoks, is_pdf)
+                for w in C.smuggled_words(text, known):
+                    errs.append(f"    word {w!r} inside \\text/\\mathrm in a math span is not in the original")
             except Exception as e:  # extraction failure is a failure
                 errs.append(f"could not extract original text: {e}")
+    if base:
+        errs += base_check(path, data, fm, base)
     for img in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", text):
         if not img.startswith(("http", "/")) and not (path.parent / img).is_file():
             errs.append(f"missing image {img}")
@@ -137,6 +191,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--content-root", type=Path, default=C.DEFAULT_CONTENT_ROOT)
+    ap.add_argument("--base", metavar="REF", help="git ref (e.g. origin/v4): articles whose original "
+                    "is unchanged since REF must have byte-identical bodies and body_sha256")
     ap.add_argument("files", nargs="*", type=Path, help="restrict to these articles")
     a = ap.parse_args(argv)
     root = C.article_root(a.content_root)
@@ -150,7 +206,7 @@ def main(argv=None) -> int:
     root = root.resolve()
     bad = 0
     for p in files:
-        ok, msg = check(p, root)
+        ok, msg = check(p, root, a.base)
         print(f"{'OK  ' if ok else 'FAIL'} {p.relative_to(root)} {msg}")
         bad += not ok
     print(f"verify: {len(files) - bad}/{len(files)} passed")

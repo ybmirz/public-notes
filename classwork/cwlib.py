@@ -25,6 +25,7 @@ UNSORTED = "_unsorted"
 NEEDS_METADATA = 3
 PLACEHOLDER = "EQ-PLACEHOLDER"
 SENTINEL = "‹MATH›"
+EQBLOCK = "‹EQBLOCK›"  # one per contiguous block of PDF equation lines
 
 
 # --------------------------------------------------------------------------- #
@@ -223,17 +224,19 @@ def normalise(text: str) -> str:
     return _HYPH.sub("", text)
 
 
-_TOKEN = re.compile(re.escape(SENTINEL) + r"|[^\W_]+")
+_TOKEN = re.compile(re.escape(SENTINEL) + "|" + re.escape(EQBLOCK) + r"|[^\W_]+")
+_TOKEN_P = re.compile(re.escape(SENTINEL) + "|" + re.escape(EQBLOCK) + r"|[^\W_]+|[^\w\s]|_")
 
 
-def tokens(text: str) -> list[str]:
+def tokens(text: str, punct: bool = False) -> list[str]:
     """Prose tokens: maximal runs of letters/digits (Unicode), case preserved.
     Punctuation and markup are not tokens."""
-    return _TOKEN.findall(normalise(text))
+    return (_TOKEN_P if punct else _TOKEN).findall(normalise(text))
 
 
 # --- markdown -> prose text (math spans become SENTINEL) ------------------- #
 _RX = [
+    (re.compile(r"<!--(?:(?!-->).)*EQ-PLACEHOLDER.*?-->", re.S), f" {SENTINEL} "),
     (re.compile(r"<!--.*?-->", re.S), " "),
     (re.compile(r"!\[[^\]]*\]\([^)]*\)(\{[^}]*\})?"), " "),
     (re.compile(r"(?<!\\)<img\b[^>]*>", re.I), " "),
@@ -269,13 +272,42 @@ def math_like(tok: str) -> bool:
 
 
 def pdf_tokens(pdf: Path, cover_pages: int) -> list[str]:
+    """Prose tokens of the PDF. Each contiguous block of equation lines becomes ONE EQBLOCK token."""
     pages = strip_layout(pdf_pages(pdf), cover_pages)
     keep: list[str] = []
     for _, lines in pages:
-        fl = math_flags(lines)
-        keep.extend(l for l, m in zip(lines, fl) if not m)
+        prev = False
+        for l, m in zip(lines, math_flags(lines)):
+            if m:
+                if not prev:
+                    keep.append(EQBLOCK)
+            else:
+                keep.append(l)
+            prev = m
         keep.append("")
     return tokens("\n".join(keep))
+
+
+def pdf_all_words(pdf: Path) -> set[str]:
+    """Every word anywhere in the PDF (cover, equations, headers included), lower-cased."""
+    return {w.lower() for pg in pdf_pages(pdf) for l in pg for w in tokens(l)}
+
+
+_MATH_SPAN = re.compile(r"(?<!\\)\$\$.+?(?<!\\)\$\$|(?<!\\)\$(?!\s)[^$\n]+?(?<!\\)\$", re.S)
+_TEXTCMD = re.compile(r"\\(?:text|textrm|textit|textbf|textsf|mathrm|mathit|mathbf|mbox|operatorname)\s*\{([^}]*)\}")
+
+
+def smuggled_words(body: str, known: set[str]) -> list[str]:
+    """Latin words (>= 4 letters) inside \\text{..}-like commands of math spans that do not occur
+    anywhere in the original: prose hidden inside math."""
+    body = re.sub(r"<!--.*?-->", " ", body, flags=re.S)
+    out = []
+    for span in _MATH_SPAN.findall(body):
+        for arg in _TEXTCMD.findall(span):
+            for w in re.findall(r"[A-Za-z]{4,}", arg):
+                if w.lower() not in known and w not in out:
+                    out.append(w)
+    return out
 
 
 def docx_markdown(docx: Path, media_dir: Path | None = None) -> str:
@@ -288,11 +320,12 @@ def docx_markdown(docx: Path, media_dir: Path | None = None) -> str:
 
 
 def docx_tokens(docx: Path) -> list[str]:
-    return tokens(md_to_text(docx_markdown(docx)))
+    """DOCX tokens INCLUDING punctuation (both sides come from pandoc, so must be identical)."""
+    return tokens(md_to_text(docx_markdown(docx)), punct=True)
 
 
-def body_tokens(body: str) -> list[str]:
-    return tokens(md_to_text(body))
+def body_tokens(body: str, punct: bool = False) -> list[str]:
+    return tokens(md_to_text(body), punct=punct)
 
 
 def article_root(content_root: Path) -> Path:

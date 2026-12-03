@@ -71,6 +71,23 @@ jobs:
             `original/`, `attachments/`, `classwork/*.py`, workflows or any other file. Do not run seal/place; the
             workflow does that. Finish with a one-paragraph list of the pages and equations you edited.
 
+      # The agent read untrusted input. Accept only edits to the article file, and run the
+      # rest of the pipeline with tooling taken from origin/v4, never from the working tree.
+      - name: Guard agent edits and restore tooling
+        if: steps.convert.outputs.needs_agent == 'true'
+        env:
+          ARTICLE: ${{ steps.convert.outputs.article }}
+        run: |
+          git checkout origin/v4 -- classwork/ingest.py classwork/cwlib.py classwork/verify.py \
+            classwork/changed_paths_ok.py classwork/topics.yml classwork/requirements.txt \
+            classwork/intake .github package.json package-lock.json quartz quartz.config.ts quartz.layout.ts
+          other=$(git status --porcelain --untracked-files=all | awk '{ $1=""; sub(/^ /,""); print }' \
+            | grep -vxF -- "$ARTICLE" | grep -v '^"\?classwork/inbox/' \
+            | grep -v '^"\?content/Areas/Research/Electronic Materials FI5131 Class Work/' || true)
+          if [ -n "$other" ]; then
+            echo "Agent step changed files outside the class-work content:"; echo "$other"; exit 1
+          fi
+
       - name: Finish (verify, build, PR, merge gate)
         run: classwork/intake/run_ingest.sh finish
 

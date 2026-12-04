@@ -25,32 +25,32 @@ const config: QuartzConfig = {
       fontOrigin: "googleFonts",
       cdnCaching: true,
       typography: {
-        header: "Schibsted Grotesk",
-        body: "Source Sans Pro",
+        header: "IBM Plex Sans",
+        body: "IBM Plex Sans",
         code: "IBM Plex Mono",
       },
       colors: {
         lightMode: {
-          light: "#cdd6f4", // Text
-          lightgray: "#bac2de", // Subtext0
-          gray: "#a6adc8", // Subtext1
-          darkgray: "#585b70", // Surface2
-          dark: "#313244", // Surface0
-          secondary: "#89b4fa", // Blue
-          tertiary: "#94e2d5", // Teal
-          highlight: "rgba(137, 180, 250, 0.15)", // Blue with opacity
-          textHighlight: "#f9e2af88", // Yellow with opacity
+          light: "#ffffff",
+          lightgray: "#e0e0e0",
+          gray: "#8d8d8d",
+          darkgray: "#393939", // body text, 11.6:1
+          dark: "#161616",
+          secondary: "#0f62fe", // links, 5.0:1
+          tertiary: "#ee5396",
+          highlight: "rgba(15, 98, 254, 0.08)",
+          textHighlight: "#ff7eb655",
         },
         darkMode: {
-          light: "#1e1e2e", // Base
-          lightgray: "#313244", // Surface0
-          gray: "#45475a", // Surface1
-          darkgray: "#cdd6f4", // Text
-          dark: "#f5e0dc", // Rosewater
-          secondary: "#89b4fa", // Blue
-          tertiary: "#94e2d5", // Teal
-          highlight: "rgba(137, 180, 250, 0.15)", // Blue with opacity
-          textHighlight: "#f9e2af88", // Yellow with opacity
+          light: "#161616",
+          lightgray: "#262626",
+          gray: "#525252",
+          darkgray: "#dde1e6",
+          dark: "#f2f4f8",
+          secondary: "#78a9ff",
+          tertiary: "#3ddbd9",
+          highlight: "rgba(120, 169, 255, 0.12)",
+          textHighlight: "#ee539655",
         },
       },
     },

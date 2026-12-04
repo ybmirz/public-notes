@@ -2,8 +2,8 @@
 title: Laser Ablation
 description: Laser ablation atau ablasi laser merupakan proses pelepasan atau penghilangan sejumlah massa dari permukaan material akibat pengkopelan energi cahaya laser dengan material tersebut.
 authors:
-- name: Mangasi
-  nim: '00000000'
+- name: Mangasi Holong Rajagukguk
+  nim: '20226014'
 course: FI5131 Material Elektronik
 lecturer: Prof. Dr. Eng. Mikrajuddin Abdullah, M.Si.
 year: 2026
@@ -13,7 +13,7 @@ section: Laser Ablation
 order: 1
 tags:
 - fi5131-classwork
-- author/00000000
+- author/20226014
 - laser-ablation
 source_file: original/LASER ABLATION_REV.pdf
 source_sha256: 6a6c87cc1895f073ea7288c96c2eca30fb9fb36f1e91bedf9f1b44bcbb5fc579

@@ -369,8 +369,22 @@ def docx_markdown(docx: Path, media_dir: Path | None = None) -> str:
     args = ["--wrap=none", "--markdown-headings=atx"]
     if media_dir is not None:
         args += ["--extract-media", str(media_dir)]
-    return pypandoc.convert_file(str(docx), "markdown+tex_math_dollars-smart",
-                                 format="docx", extra_args=args)
+    md = pypandoc.convert_file(str(docx), "markdown+tex_math_dollars-smart",
+                               format="docx", extra_args=args)
+    return _fix_trailing_space_math(md)
+
+
+# Pandoc writes an OMML equation that ends in a space as `$x\$` (a dangling `\` before the closing
+# dollar), which KaTeX rejects and which glues the next word on. Turn it into `$x$ ` (the space the
+# author typed). Applied to both the article and verify.py's view of the original, so fidelity holds.
+_TRAILING_BS_MATH = re.compile(r"(?<![\\$])\$([^$\n]+?)\\\$(?=(\S?))")
+
+
+def _fix_trailing_space_math(md: str) -> str:
+    def rep(m: re.Match) -> str:
+        nxt = m.group(2)
+        return f"${m.group(1)}$" + (" " if nxt and nxt.isalnum() else "")
+    return _TRAILING_BS_MATH.sub(rep, md)
 
 
 def docx_tokens(docx: Path) -> list[str]:

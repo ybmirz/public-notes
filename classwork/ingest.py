@@ -52,7 +52,7 @@ def slugify(s: str) -> str:
 
 
 def safe_name(s: str) -> str:
-    s = re.sub(r'[\\/:*?"<>|#^\[\]]+', " ", s)
+    s = re.sub(r'[\\/:*?"<>|#^\[\],;%&]+', " ", s)  # , ; % & break Quartz slugs
     return re.sub(r"\s+", " ", s).strip(" .") or "Untitled"
 
 

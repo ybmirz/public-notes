@@ -11,10 +11,10 @@ tags:
   - thin-films
   - fi5131
   - fi5131-classwork
-  - author/mirza-hidayat
+  - author/20226017
 authors:
   - name: "Mirza Hidayat"
-    nim: "TBD"
+    nim: "20226017"
     program: "Magister Fisika"
 course: "FI5131 Material Elektronik"
 lecturer: "Prof. Dr. Eng. Mikrajuddin Abdullah, M.Si."

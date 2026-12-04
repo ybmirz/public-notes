@@ -498,6 +498,30 @@ def cover_fields(pages: list[list[str]]) -> dict:
     return f
 
 
+COVER_LINE = re.compile(r"(?i)^\W*(nama|nim|mata ?kuliah|matakuliah|dosen|program studi|prodi|kelas|"
+                        r"tugas( besar| akhir)?|laporan|makalah|paper|institut|fakultas|tahun)\b")
+
+
+def docx_title(md: str) -> str:
+    """Title of a Word paper: first heading; else a quoted cover line (“...”); else the first short
+    bold-only paragraph that is not a cover field (Nama/NIM/Mata Kuliah/TUGAS AKHIR ...)."""
+    h = re.search(r"(?m)^#{1,6}\s+(.+?)\s*#*$", md)
+    if h:
+        return h.group(1).strip()
+    paras = [p.strip() for p in md.split("\n\n") if p.strip()][:15]
+    clean = lambda t: re.sub(r"\s+", " ", re.sub(r"[*_]|\\(?=.)", "", t)).strip()
+    for p in paras:
+        t = clean(p)
+        if len(t) > 8 and t[0] in "\"“" and t[-1] in "\"”“":
+            return t.strip("\"“” ")
+    for p in paras:
+        if re.fullmatch(r"\*\*[^*].*\*\*", p, flags=re.S):
+            t = clean(p)
+            if not COVER_LINE.match(t) and 2 <= len(t.split()) <= 25:
+                return t
+    return ""
+
+
 def first_title_line(pages: list[tuple[int, list[str]]]) -> str:
     """First non-empty line, plus directly following ALL-CAPS / "(...)" continuation lines
     (a heading wrapped over several lines, e.g. "... DEPOSITION" / "(PECVD)")."""
@@ -619,8 +643,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
         slug0 = "tmp"
         if ext == ".docx":
             md, figs = docx_to_markdown(src, tmp, slug0)
-            h = re.search(r"(?m)^#{1,6}\s+(.+?)\s*#*$", md)
-            inferred_title = h.group(1).strip() if h else src.stem
+            inferred_title = docx_title(md) or src.stem
             n_ph = 0
         else:
             md, figs, n_ph = pdf_to_markdown(src, cover_pages, tmp, slug0)
@@ -687,7 +710,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
         first = next((re.sub(r"\s+", " ", re.sub(r"\\(.)", r"\1", ln.replace("*", ""))).strip()
                       for ln in prose.split("\n\n")
                       if ln.strip() and not ln.lstrip().startswith(("#", "!", "<", ">", "|", "$", "- "))
-                      and len(ln.split()) >= 6), "")
+                      and len(ln.split()) >= 6 and not COVER_LINE.match(ln.replace("*", "").strip())), "")
         desc = re.split(r"(?<=[.!?])\s+(?=[A-Z])", first, maxsplit=1)[0][:300]
 
         pending = ext == ".pdf"

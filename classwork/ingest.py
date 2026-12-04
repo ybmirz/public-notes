@@ -540,6 +540,42 @@ def first_title_line(pages: list[tuple[int, list[str]]]) -> str:
     return ""
 
 
+
+# --------------------------------------------------------------------------- #
+# PDF slide decks (Canva / PowerPoint exports): one image + verbatim text per slide
+# --------------------------------------------------------------------------- #
+SLIDE_TOOLS = re.compile(r"(?i)canva|powerpoint|keynote|google slides|impress")
+
+
+def is_slide_deck(pdf: Path) -> bool:
+    """Landscape pages from a presentation tool. Multi-column cards on slides cannot be rebuilt
+    as prose without reordering the author's text, so decks are published slide by slide."""
+    info = C.run(["pdfinfo", str(pdf)]).stdout.decode("utf-8", "replace")
+    tool = " ".join(re.findall(r"(?m)^(?:Creator|Producer):\s*(.*)$", info))
+    m = re.search(r"Page size:\s*([\d.]+) x ([\d.]+)", info)
+    return bool(SLIDE_TOOLS.search(tool) and m and float(m.group(1)) > 1.2 * float(m.group(2)))
+
+
+def _md_escape_line(line: str) -> str:
+    line = re.sub(r"([\\`*_$<>\[\]|])", r"\\\1", line)
+    return re.sub(r"^(\s*)(#|>|[-+]\s|\d+[.)]\s)", lambda m: m.group(1) + "\\" + m.group(2), line)
+
+
+def slides_to_markdown(pdf: Path, tmp: Path, slug: str):
+    C.run(["pdftoppm", "-r", "120", "-png", str(pdf), str(tmp / "slide")])
+    imgs = sorted(tmp.glob("slide-*.png"))
+    out, figs = [], []
+    for i, img in enumerate(imgs, 1):
+        name = f"{slug}-fig-{i:02d}.png"
+        figs.append((img, name))
+        txt = C.run(["pdftotext", "-f", str(i), "-l", str(i), str(pdf), "-"]).stdout.decode("utf-8", "replace")
+        paras = [" ".join(_md_escape_line(l.strip()) for l in b.splitlines() if l.strip())
+                 for b in re.split(r"\n\s*\n", txt.replace("\f", ""))]
+        paras = [p for p in paras if p]
+        out.append(f"<!-- slide {i} -->\n![Slide {i}]({name})\n\n<details>\n<summary>Teks slide {i}</summary>\n\n"
+                   + "\n\n".join(paras) + "\n\n</details>\n")
+    return "\n".join(out), figs
+
 # --------------------------------------------------------------------------- #
 # DOCX -> markdown
 # --------------------------------------------------------------------------- #
@@ -618,9 +654,11 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
     cover = {}
     cover_pages = 0
     pages_raw = None
+    slides = False
     if ext == ".pdf":
         pages_raw = C.pdf_pages(src)
-        cover_pages = C.detect_cover(pages_raw)
+        slides = is_slide_deck(src)
+        cover_pages = 0 if slides else C.detect_cover(pages_raw)
         if cover_pages:
             cover = cover_fields(pages_raw)
 
@@ -644,6 +682,10 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
         if ext == ".docx":
             md, figs = docx_to_markdown(src, tmp, slug0)
             inferred_title = docx_title(md) or src.stem
+            n_ph = 0
+        elif slides:
+            md, figs = slides_to_markdown(src, tmp, slug0)
+            inferred_title = first_title_line(C.strip_layout(pages_raw, 0)) or src.stem
             n_ph = 0
         else:
             md, figs, n_ph = pdf_to_markdown(src, cover_pages, tmp, slug0)
@@ -713,7 +755,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
                       and len(ln.split()) >= 6 and not COVER_LINE.match(ln.replace("*", "").strip())), "")
         desc = re.split(r"(?<=[.!?])\s+(?=[A-Z])", first, maxsplit=1)[0][:300]
 
-        pending = ext == ".pdf"
+        pending = ext == ".pdf" and not slides
         fm = {
             "title": title,
             "description": desc,
@@ -728,7 +770,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
             "tags": ["fi5131-classwork", f"author/{nim}"] + ([topic] if topic else []),
             "source_file": f"original/{src.name}",
             "source_sha256": sha,
-            "conversion": "pdf-pending" if pending else "docx-pandoc",
+            "conversion": "pdf-pending" if pending else ("pdf-slides" if slides else "docx-pandoc"),
             **({"cover_pages": cover_pages} if pending else {}),
             "aliases": [],
             "draft": bool(pending or needs_meta),

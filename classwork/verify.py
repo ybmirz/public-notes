@@ -148,6 +148,35 @@ def base_check(path: Path, data: bytes, fm: dict, ref: str) -> list[str]:
     return errs
 
 
+def slides_fidelity(orig, text: str) -> list[str]:
+    """pdf-slides: the body is, per slide, `<!-- slide N -->`, the slide image and the slide's text.
+    Word order inside a slide is free (cards and columns have no single reading order), but each
+    slide's words must equal that PDF page's words exactly (same multiset), and every page must
+    appear once, in order. No math tolerance: slides carry no LaTeX."""
+    from collections import Counter
+    errs = []
+    pages = C.pdf_pages(orig)
+    chunks = re.split(r"<!-- slide (\d+) -->", text)
+    if chunks[0].strip():
+        errs.append("    text before the first slide marker")
+    nums = [int(n) for n in chunks[1::2]]
+    if nums != list(range(1, len(pages) + 1)):
+        errs.append(f"    slide markers {nums} do not match the {len(pages)} PDF pages")
+        return errs
+    for n, chunk in zip(nums, chunks[2::2]):
+        if "$" in re.sub(r"\\\$", "", chunk):
+            errs.append(f"    slide {n}: math spans are not allowed in slide text")
+        chunk = re.sub(r"<summary>.*?</summary>", " ", chunk, flags=re.S)
+        a = Counter(C.tokens("\n".join(pages[n - 1])))
+        b = Counter(C.tokens(C.md_to_text(chunk)))
+        if a != b:
+            miss, extra = a - b, b - a
+            errs.append(f"    slide {n}: words differ from the PDF page; missing {list(miss.elements())[:12]!r}, "
+                        f"extra {list(extra.elements())[:12]!r}")
+    return errs
+
+
+
 def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
     data = path.read_bytes()
     parts = C.split_frontmatter(data)
@@ -163,7 +192,7 @@ def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
 
     if not conv:
         return False, "missing `conversion` field"
-    if conv not in ("authored", "docx-pandoc", "pdf-pending", "pdf-reviewed"):
+    if conv not in ("authored", "docx-pandoc", "pdf-pending", "pdf-reviewed", "pdf-slides"):
         return False, f"unknown conversion {conv!r}"
     if C.PLACEHOLDER in text and not draft:
         errs.append("EQ-PLACEHOLDER left in a non-draft article")
@@ -197,7 +226,10 @@ def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
                 errs.append("source_sha256 does not match original file")
             is_pdf = orig.suffix.lower() == ".pdf"
             try:
-                if is_pdf:
+                if conv == "pdf-slides":
+                    errs += slides_fidelity(orig, text)
+                    ntok = len(C.tokens(C.md_to_text(text)))
+                elif is_pdf:
                     cp = int(fm.get("cover_pages", 0))
                     pages = C.pdf_pages(orig)
                     if cp not in (0, 1):
@@ -210,10 +242,11 @@ def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
                 else:
                     otoks = C.docx_tokens(orig)
                     known = {w.lower() for w in C.tokens(C.docx_markdown(orig))}
-                btoks = C.body_tokens(text, punct=not is_pdf)
-                ntok = len(btoks)
-                errs += fidelity(otoks, btoks, is_pdf)
-                for w in C.smuggled_words(text, known):
+                if conv != "pdf-slides":
+                    btoks = C.body_tokens(text, punct=not is_pdf)
+                    ntok = len(btoks)
+                    errs += fidelity(otoks, btoks, is_pdf)
+                for w in (C.smuggled_words(text, known) if conv != "pdf-slides" else []):
                     errs.append(f"    word {w!r} inside \\text/\\mathrm in a math span is not in the original")
             except Exception as e:  # extraction failure is a failure
                 errs.append(f"could not extract original text: {e}")

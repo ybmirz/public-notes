@@ -2,7 +2,6 @@
 title: "Sputtering: Dari Analogi Biliar Atomik hingga Persamaan Schrödinger"
 description: "Versi panjang dari presentasi kelompokku di FI5131 tentang sputtering. Pengantar tanpa rumus dulu, lalu semua persamaannya diturunkan satu per satu lengkap dengan referensinya."
 date: 2026-12-02
-author: Mirza Hidayat
 lang: id
 tags:
   - research-notes
@@ -11,7 +10,23 @@ tags:
   - sputtering
   - thin-film
   - fi5131
+  - fi5131-classwork
+  - author/20226017
+authors:
+  - name: "Mirza Hidayat"
+    nim: "20226017"
+    program: "Magister Fisika"
+course: "FI5131 Material Elektronik"
+lecturer: "Prof. Dr. Eng. Mikrajuddin Abdullah, M.Si."
+year: 2026
+chapter: pvd
+section: Sputtering
+order: 1
+conversion: authored
+aliases:
+  - "../../../FI5131-Sputtering/Sputtering---Dari-Analogi-Biliar-Atomik-hingga-Persamaan-Schrödinger"
 draft: false
+body_sha256: "4ef109e77d7c133977eb28da016fbf599c1d161656742b08bb10858aff48f016"
 ---
 
 > _awalnya ini presentasi kelompok 8–10 menit buat kelas FI5131 Material Elektronik. sepuluh menit ternyata nggak cukup, jadi ini versi panjangnya._

@@ -1,0 +1,16 @@
+# Topic map used by ingest.py to place a submission. First rule whose keyword occurs
+# in the TITLE wins; otherwise the rule with the most keyword hits in the first
+# ~3000 characters of the text. Keywords are matched case-insensitively on word
+# boundaries. `section` is the folder name (without the "NN " prefix); `topic` is the tag.
+# No match -> chapter "" and exit code 3 (an agent must supply chapter/section).
+rules:
+  - {chapter: pvd, section: Sputtering,         topic: sputtering,        keywords: [sputtering, sputter, magnetron]}
+  - {chapter: pvd, section: Laser Ablation,     topic: laser-ablation,    keywords: [laser ablation, pulsed laser deposition, pld, ablasi laser]}
+  - {chapter: pvd, section: Evaporasi Termal,   topic: evaporasi-termal,  keywords: [thermal evaporation, evaporasi termal, e-beam evaporation, evaporation]}
+  - {chapter: pvd, section: MBE,                topic: mbe,               keywords: [molecular beam epitaxy, mbe]}
+  - {chapter: cvd, section: PECVD,              topic: pecvd,             keywords: [pecvd, plasma enhanced chemical vapor deposition, plasma enhanced chemical vapour deposition]}
+  - {chapter: cvd, section: ALD,                topic: ald,               keywords: [atomic layer deposition, ald]}
+  - {chapter: cvd, section: MOCVD,              topic: mocvd,             keywords: [mocvd, metal organic chemical vapor deposition, metalorganic]}
+  - {chapter: cvd, section: Thermal CVD,        topic: thermal-cvd,       keywords: [thermal cvd, lpcvd, apcvd]}
+  # generic CVD last, so MOCVD/PECVD/ALD titles that spell out "chemical vapor deposition" match their own rule first
+  - {chapter: cvd, section: Prinsip Dasar CVD,  topic: cvd,               keywords: [chemical vapor deposition, chemical vapour deposition, cvd]}

@@ -9,3 +9,8 @@ tsconfig.tsbuildinfo
 private/
 .replit
 replit.nix
+
+classwork/.venv/
+__pycache__/
+classwork/.review/
+classwork/inbox/

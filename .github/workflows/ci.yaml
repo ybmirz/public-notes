@@ -44,6 +44,18 @@ jobs:
       - name: Test
         run: npm test
 
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Linux'
+        with:
+          python-version: "3.12"
+
+      - name: Verify class-work content (hash + fidelity)
+        if: runner.os == 'Linux'
+        run: |
+          pip install -r classwork/requirements.txt
+          sudo apt-get install -y poppler-utils
+          python classwork/verify.py
+
       - name: Ensure Quartz builds, check bundle info
         run: npx quartz build --bundleInfo
 

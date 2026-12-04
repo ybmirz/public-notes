@@ -1,0 +1,23 @@
+name: Verify class-work content
+
+on:
+  pull_request:
+    branches: [v4]
+    paths:
+      - "classwork/**"
+      - "content/Areas/Research/Electronic Materials FI5131 Class Work/**"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -r classwork/requirements.txt
+          sudo apt-get install -y poppler-utils
+          python classwork/verify.py --base origin/${{ github.base_ref }}

@@ -111,6 +111,8 @@ convert() {
   local pages; pages="$(grep -o 'EQ-PLACEHOLDER page=[0-9]*' "$article" | sed 's/.*=//' | sort -nu | paste -sd, - || true)"
   local needs=false
   if [ "$rc" = 3 ] || [ -n "$pages" ]; then needs=true; fi
+  # no title found in the document -> ingest fell back to the file name; let the agent set `title`
+  if [ "$(basename "$article" .md)" = "$(basename "${SRC_NAME%.*}")" ]; then needs=true; fi
   local review=""
   if [ -d classwork/.review ]; then review="$(ls -dt classwork/.review/*/ 2>/dev/null | head -n1 || true)"; review="${review%/}"; fi
   save ARTICLE "$article"; save INGEST_RC "$rc"; save NEEDS_AGENT "$needs"

@@ -63,7 +63,9 @@ jobs:
             You may ONLY do these two things in the article file:
             1. Frontmatter: if `chapter` is empty, set `chapter` (pvd or cvd), `section` (an existing section name,
                see the folders and `classwork/topics.yml`) and the topic tag, by judging the title and abstract.
-               Fix `title`, `lang`, authors only if clearly wrong or empty.
+               Fix `title`, `lang`, authors only if clearly wrong or empty. If `title` is just the uploaded file
+               name, set it to the paper's own title exactly as written in it, and `description` to the first
+               sentence of its body, verbatim.
             2. Replace each `<!-- EQ-PLACEHOLDER ... -->` comment with the equation as LaTeX (`$$...$$`, `\tag{n}` for
                numbers), checking against the page image. Delegate with the Agent tool: one subagent per ~5 pages, so
                you never hold the whole PDF yourself.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Content guard for the FI5131 class-work book. Exit 1 on any failure.
 
-For every article .md (not index.md / Kontributor.md) under
+For every article .md (not index.md / Kontributor.md / root guide pages) under
 <content-root>/Areas/Research/Electronic Materials FI5131 Class Work/ :
 
  a. HASH: sha256 of the body bytes (everything after the line `---` that closes the
@@ -39,6 +39,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cwlib as C  # noqa: E402
 
 CTX = 6
+# Hand-written guide pages at the book root (not class articles, so not hash-locked).
+# Only these exact names, only at the root: an article can never opt out of the checks.
+GUIDE_PAGES = {"00 Pengantar Deposisi.md"}
 
 
 def _glue_split(a: list[str], b: list[str]) -> list[str]:
@@ -280,7 +283,8 @@ def main(argv=None) -> int:
     files = [f.resolve() for f in a.files] or [
         p for p in sorted(root.rglob("*.md"))
         if p.name not in ("index.md", "Kontributor.md") and "attachments" not in p.parts
-        and "original" not in p.parts]
+        and "original" not in p.parts
+        and not (p.parent == root and p.name in GUIDE_PAGES)]
     root = root.resolve()
     bad = 0
     for p in files:

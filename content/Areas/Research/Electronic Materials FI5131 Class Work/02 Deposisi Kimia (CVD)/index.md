@@ -4,6 +4,8 @@ tags: [fi5131-classwork]
 ---
 Bab ini membahas **deposisi kimia** (*Chemical Vapor Deposition*, CVD). Berbeda dengan PVD, material lapisan datang dalam bentuk **gas prekursor**. Gas itu dialirkan ke reaktor, terurai dan bereaksi di dekat atau di permukaan substrat, lalu hasil reaksinya yang padat tumbuh menjadi lapisan, sementara produk sampingnya dibuang bersama aliran gas. Karena lapisan terbentuk lewat reaksi di permukaan, CVD bisa melapisi permukaan berlekuk secara merata. Variasi-variasinya dibedakan oleh **sumber energi reaksi** dan **jenis prekursornya**.
 
+Kalau belum membaca pengantar buku, mulai dari [[00 Pengantar Deposisi|Pengantar: Apa itu Deposisi Lapisan Tipis?]].
+
 ### Urutan baca yang disarankan
 
 Setiap bagian juga punya halaman sendiri yang menjelaskan topiknya dan mendaftar artikelnya.

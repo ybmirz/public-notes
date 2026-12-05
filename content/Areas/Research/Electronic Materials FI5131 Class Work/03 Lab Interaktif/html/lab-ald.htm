@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Interaktif: ALD</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+
+<section class="panel">
+  <h2>1. Satu siklus ALD, langkah demi langkah</h2>
+  <p class="lead">Contoh klasik: Al₂O₃ dari trimetilaluminium (TMA, Al(CH₃)₃) dan air. Setiap pulse hanya bereaksi dengan gugus di permukaan; begitu semua gugus terpakai, reaksi berhenti sendiri (<i>self-limiting</i>). Purge membuang sisa prekursor dan produk samping (CH₄).</p>
+  <div class="buttons">
+    <button id="play" class="primary">▶ Jalankan</button>
+    <button id="next">Langkah berikutnya</button>
+    <button id="reset">Ulang</button>
+  </div>
+  <div class="readout"><div>tahap: <span class="step" id="phase"></span></div><div>siklus selesai: <b id="cycles"></b></div><div>tebal ≈ <b id="thick"></b></div></div>
+  <canvas id="c1"></canvas>
+  <div class="legend">
+    <span style="--c: var(--gray)">substrat</span>
+    <span style="--c: var(--tertiary)">–OH (gugus hidroksil)</span>
+    <span style="--c: var(--secondary)">–Al(CH₃)ₓ setelah pulse TMA</span>
+    <span style="--c: var(--darkgray)">lapisan Al₂O₃ yang terbentuk</span>
+  </div>
+  <p class="note">Gambar skematik: satu siklus menambah kurang dari satu lapis atom (sekitar 1,1 Å untuk Al₂O₃ dari TMA/H₂O pada 200–300 °C), karena molekul prekursor yang besar saling menghalangi tempat di permukaan.</p>
+</section>
+
+<section class="panel">
+  <h2>2. Kenapa disebut <i>self-limiting</i>: kurva saturasi</h2>
+  <p class="lead">Geser lama pulse prekursor. Pada ALD, pertumbuhan per siklus (GPC) naik lalu mendatar begitu permukaan jenuh: pulse lebih lama tidak menambah tebal. Pada CVD biasa, tebal terus naik selama gas dialirkan.</p>
+  <div class="controls">
+    <div class="control"><label for="tp">Lama pulse TMA</label><input type="range" id="tp" min="0" max="1" step="0.01" value="0.15"><output for="tp"></output></div>
+    <div class="control"><label for="tau">Kecepatan jenuh (konstanta waktu τ)</label><input type="range" id="tau" min="0.03" max="0.3" step="0.01" value="0.08"><output for="tau"></output></div>
+  </div>
+  <canvas id="c2"></canvas>
+  <div class="readout"><div>cakupan permukaan θ = <b id="cov"></b></div><div>GPC ≈ <b id="gpc"></b></div></div>
+  <div class="legend"><span style="--c: var(--secondary)">ALD: GPC = GPC<sub>maks</sub>(1 − e<sup>−t/τ</sup>)</span><span style="--c: var(--tertiary)">CVD: tebal ∝ t</span></div>
+  <p class="note">Model sederhana adsorpsi Langmuir orde satu. Nilai GPC<sub>maks</sub> = 1,1 Å/siklus dipakai sebagai contoh untuk Al₂O₃ (TMA/H₂O).</p>
+</section>
+
+<section class="panel">
+  <h2>3. Tebal = GPC × jumlah siklus, dan lapisan yang konformal</h2>
+  <p class="lead">Atur jumlah siklus. Karena setiap siklus menambah tebal yang sama di semua permukaan yang terjangkau gas, ALD melapisi dinding dan dasar parit sama tebalnya. Bandingkan dengan deposisi garis lurus (<i>line-of-sight</i>) seperti evaporasi.</p>
+  <div class="controls">
+    <div class="control"><label for="n">Jumlah siklus N</label><input type="range" id="n" min="0" max="400" step="5" value="150"><output for="n"></output></div>
+    <div class="control"><label for="mode">Metode</label><select id="mode"><option value="ald">ALD (konformal)</option><option value="los">Garis lurus (mis. evaporasi)</option></select></div>
+  </div>
+  <canvas id="c3"></canvas>
+  <div class="readout"><div>tebal di permukaan atas: <b id="ttop"></b></div><div>tebal di dinding parit: <b id="twall"></b></div><div>tebal di dasar parit: <b id="tbot"></b></div></div>
+  <p class="note">Skala parit dan lapisan dilebih-lebihkan agar terlihat. Untuk deposisi garis lurus, tebal dinding dan dasar dihitung secara kasar dari sudut pandang parit (dinding menerima jauh lebih sedikit).</p>
+</section>
+
+<script src="lab.js"></script>
+<script>
+const $ = (id) => document.getElementById(id)
+const fmt = Lab.fmt
+const GPC = 0.11 // nm per cycle (Al2O3, TMA/H2O)
+const NS = 22   // surface sites drawn
+
+// ---------------------------------------------------------------- panel 1: cycle animation
+const PHASES = [
+  { name: "Pulse A: TMA masuk dan bereaksi dengan –OH", key: "A" },
+  { name: "Purge: gas inert membuang sisa TMA dan CH₄", key: "P1" },
+  { name: "Pulse B: H₂O bereaksi dengan –CH₃, membentuk –OH baru", key: "B" },
+  { name: "Purge: gas inert membuang sisa H₂O dan CH₄", key: "P2" },
+]
+const sim = { phase: 0, t: 0, cycles: 0, playing: false, sites: [], gas: [] }
+function resetSim() {
+  sim.phase = 0; sim.t = 0; sim.cycles = 0
+  sim.sites = Array.from({ length: NS }, () => "OH")
+  sim.gas = []
+  updatePhase()
+}
+function updatePhase() {
+  $("phase").textContent = PHASES[sim.phase].name
+  $("cycles").textContent = sim.cycles
+  $("thick").textContent = fmt(sim.cycles * GPC, 2) + " nm"
+}
+function nextPhase() {
+  // finish the current phase instantly, then move on
+  const k = PHASES[sim.phase].key
+  if (k === "A") sim.sites = sim.sites.map((s) => (s === "OH" ? "Al" : s))
+  if (k === "B") sim.sites = sim.sites.map((s) => (s === "Al" ? "OH" : s))
+  if (k === "P2") sim.cycles++
+  sim.gas = []
+  sim.phase = (sim.phase + 1) % 4; sim.t = 0
+  updatePhase()
+}
+function stepSim(dt) {
+  if (!sim.playing) return
+  sim.t += dt
+  const k = PHASES[sim.phase].key
+  const pulse = k === "A" || k === "B"
+  if (pulse && Math.random() < 0.5) sim.gas.push({ x: Math.random(), y: 1, vy: -0.6 - Math.random() * 0.4, kind: k })
+  for (const g of sim.gas) {
+    g.y += g.vy * dt
+    if (g.y <= 0.12 && !g.done) {
+      const i = Math.min(NS - 1, Math.floor(g.x * NS))
+      const want = g.kind === "A" ? "OH" : "Al"
+      if (sim.sites[i] === want) { sim.sites[i] = g.kind === "A" ? "Al" : "OH"; g.gone = true }
+      else { g.vy = Math.abs(g.vy) * 0.8; g.done = true } // nothing to react with: bounces off (self-limiting)
+    }
+  }
+  if (!pulse) for (const g of sim.gas) g.x += dt * 0.9 // purge sweeps gas sideways
+  sim.gas = sim.gas.filter((g) => !g.gone && g.y < 1.05 && g.x < 1.05)
+  if (sim.t > (pulse ? 2.6 : 1.4)) nextPhase()
+}
+function drawCycle() {
+  const { ctx, w, h } = Lab.canvas($("c1"), 210)
+  ctx.clearRect(0, 0, w, h)
+  const base = h - 34, film = Math.min(26, sim.cycles * 3)
+  ctx.fillStyle = Lab.color("gray"); ctx.fillRect(0, base, w, 34)
+  ctx.fillStyle = Lab.color("darkgray"); ctx.fillRect(0, base - film, w, film)
+  ctx.fillStyle = Lab.color("light"); ctx.font = "12px system-ui"; ctx.textAlign = "left"
+  ctx.fillText("substrat", 8, h - 12)
+  const sw = w / NS, top = base - film
+  sim.sites.forEach((s, i) => {
+    const cx = (i + 0.5) * sw
+    ctx.strokeStyle = Lab.color("darkgray"); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(cx, top - 10); ctx.stroke()
+    ctx.fillStyle = Lab.color(s === "OH" ? "tertiary" : "secondary")
+    ctx.beginPath(); ctx.arc(cx, top - 15, s === "OH" ? 5 : 8, 0, 2 * Math.PI); ctx.fill()
+  })
+  for (const g of sim.gas) {
+    ctx.fillStyle = Lab.color(g.kind === "A" ? "secondary" : "tertiary")
+    ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(g.x * w, (1 - g.y) * (top - 30) + 8, g.kind === "A" ? 6 : 4, 0, 2 * Math.PI); ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  const covered = sim.sites.filter((s) => s === "Al").length
+  ctx.fillStyle = Lab.color("darkgray"); ctx.textAlign = "right"
+  ctx.fillText(`gugus –Al(CH₃)ₓ: ${covered}/${NS}`, w - 8, 16)
+}
+
+// ---------------------------------------------------------------- panel 2: saturation
+const sat = { tp: 0.15, tau: 0.08 }
+function drawSat() {
+  const { ctx, w, h } = Lab.canvas($("c2"), 230)
+  const L = 50, R = 14, T = 14, B = 34, tmax = 1, ymax = 0.25
+  const X = (t) => L + ((w - L - R) * t) / tmax, Y = (y) => h - B - ((h - B - T) * y) / ymax
+  ctx.clearRect(0, 0, w, h)
+  ctx.strokeStyle = Lab.color("lightgray"); ctx.fillStyle = Lab.color("gray"); ctx.font = "12px system-ui"; ctx.lineWidth = 1
+  for (let t = 0; t <= tmax + 1e-9; t += 0.2) { ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), h - B); ctx.stroke(); ctx.textAlign = "center"; ctx.fillText(fmt(t, 1), X(t), h - B + 16) }
+  for (let y = 0; y <= ymax + 1e-9; y += 0.05) { ctx.beginPath(); ctx.moveTo(L, Y(y)); ctx.lineTo(w - R, Y(y)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText(fmt(y * 10, 1), L - 6, Y(y) + 4) }
+  ctx.textAlign = "center"; ctx.fillText("lama pulse (s)", (L + w - R) / 2, h - 4)
+  ctx.save(); ctx.translate(13, (T + h - B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("tebal per siklus (Å)", 0, 0); ctx.restore()
+  const curve = (f, c) => { ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); for (let t = 0; t <= tmax; t += 0.005) { const y = f(t); t ? ctx.lineTo(X(t), Y(y)) : ctx.moveTo(X(t), Y(y)) } ctx.stroke() }
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, w - L - R, h - B - T); ctx.clip() // CVD line runs off the top instead of flattening
+  curve((t) => GPC * 1.0 * (1 - Math.exp(-t / sat.tau)), Lab.color("secondary"))
+  curve((t) => (GPC / sat.tau) * t * 0.6, Lab.color("tertiary"))
+  ctx.restore()
+  const cov = 1 - Math.exp(-sat.tp / sat.tau)
+  ctx.fillStyle = Lab.color("secondary"); ctx.beginPath(); ctx.arc(X(sat.tp), Y(GPC * cov), 6, 0, 2 * Math.PI); ctx.fill()
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = Lab.color("gray"); ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(L, Y(GPC)); ctx.lineTo(w - R, Y(GPC)); ctx.stroke(); ctx.setLineDash([])
+  ctx.fillStyle = Lab.color("darkgray"); ctx.textAlign = "right"; ctx.fillText("jenuh: GPC maks", w - R - 4, Y(GPC) - 6)
+  $("cov").textContent = fmt(cov * 100, 0) + "%"
+  $("gpc").textContent = fmt(GPC * cov * 10, 2) + " Å/siklus"
+}
+
+// ---------------------------------------------------------------- panel 3: thickness and trench
+const tr = { n: 150, mode: "ald" }
+function drawTrench() {
+  const { ctx, w, h } = Lab.canvas($("c3"), 240)
+  ctx.clearRect(0, 0, w, h)
+  const d = tr.n * GPC // nm
+  const px = Math.min(18, d * 0.9) // exaggerated thickness in px
+  const tw = Math.min(160, w * 0.3), depth = 150, top = 50, cx = w / 2
+  // line-of-sight: wall gets ~ a quarter, bottom ~ the open-angle fraction (aspect ratio depth/width)
+  const ar = depth / tw
+  const fTop = 1, fWall = tr.mode === "ald" ? 1 : 0.12, fBot = tr.mode === "ald" ? 1 : 1 / Math.sqrt(1 + ar * ar)
+  ctx.fillStyle = Lab.color("gray")
+  ctx.fillRect(0, top, cx - tw / 2, h - top)                 // left block
+  ctx.fillRect(cx + tw / 2, top, w - cx - tw / 2, h - top)   // right block
+  ctx.fillRect(cx - tw / 2, top + depth, tw, h - top - depth) // trench floor
+  ctx.fillStyle = Lab.color("secondary")
+  ctx.fillRect(0, top - px * fTop, cx - tw / 2, px * fTop)
+  ctx.fillRect(cx + tw / 2, top - px * fTop, w - cx - tw / 2, px * fTop)
+  ctx.fillRect(cx - tw / 2, top, px * fWall, depth)
+  ctx.fillRect(cx + tw / 2 - px * fWall, top, px * fWall, depth)
+  ctx.fillRect(cx - tw / 2, top + depth - px * fBot, tw, px * fBot)
+  ctx.fillStyle = Lab.color("darkgray"); ctx.font = "12px system-ui"; ctx.textAlign = "center"
+  ctx.fillText(tr.mode === "ald" ? "gas prekursor menjangkau semua permukaan" : "atom datang lurus dari atas ↓", cx, 22)
+  $("ttop").textContent = fmt(d * fTop, 1) + " nm"
+  $("twall").textContent = fmt(d * fWall, 1) + " nm"
+  $("tbot").textContent = fmt(d * fBot, 1) + " nm"
+}
+
+// ---------------------------------------------------------------- wiring
+$("play").addEventListener("click", () => { sim.playing = !sim.playing; $("play").textContent = sim.playing ? "❚❚ Jeda" : "▶ Jalankan" })
+$("next").addEventListener("click", nextPhase)
+$("reset").addEventListener("click", resetSim)
+Lab.slider("tp", (v) => { sat.tp = v; drawSat() }, (v) => fmt(v, 2) + " s")
+Lab.slider("tau", (v) => { sat.tau = v; drawSat() }, (v) => fmt(v, 2) + " s")
+Lab.slider("n", (v) => { tr.n = v; drawTrench() }, (v) => v + " siklus")
+$("mode").addEventListener("change", () => { tr.mode = $("mode").value; drawTrench() })
+Lab.onTheme(() => { drawSat(); drawTrench(); drawCycle() })
+resetSim(); drawSat(); drawTrench()
+let last = performance.now()
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; stepSim(dt); drawCycle(); requestAnimationFrame(frame) }
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

@@ -42,6 +42,10 @@ CTX = 6
 # Hand-written guide pages at the book root (not class articles, so not hash-locked).
 # Only these exact names, only at the root: an article can never opt out of the checks.
 GUIDE_PAGES = {"00 Pengantar Deposisi.md"}
+# Interactive lab pages written by Mirza (not class articles). They are not hash-locked, but a
+# page there must not look like an article, so an article can never hide in this folder.
+LAB_DIR = "03 Lab Interaktif"
+ARTICLE_KEYS = ("conversion", "authors", "body_sha256", "source_file", "source_sha256")
 
 
 def _glue_split(a: list[str], b: list[str]) -> list[str]:
@@ -287,11 +291,23 @@ def main(argv=None) -> int:
         and not (p.parent == root and p.name in GUIDE_PAGES)]
     root = root.resolve()
     bad = 0
+    if not a.files:
+        lab = [p for p in files if p.resolve().relative_to(root).parts[0] == LAB_DIR]
+        files = [p for p in files if p not in lab]
+        for p in lab:
+            parts = C.split_frontmatter(p.read_bytes())
+            fm = C.parse_frontmatter(parts[0]) if parts else {}
+            keys = [k for k in ARTICLE_KEYS if k in fm]
+            ok = parts is not None and not keys
+            print(f"{'OK  ' if ok else 'FAIL'} {p.resolve().relative_to(root)} "
+                  + ("[lab page]" if ok else f"[lab page] article fields not allowed here: {keys}"))
+            bad += not ok
     for p in files:
         ok, msg = check(p, root, a.base)
         print(f"{'OK  ' if ok else 'FAIL'} {p.relative_to(root)} {msg}")
         bad += not ok
-    print(f"verify: {len(files) - bad}/{len(files)} passed")
+    total = len(files) + (len(lab) if not a.files else 0)
+    print(f"verify: {total - bad}/{total} passed")
     return 1 if bad else 0
 
 

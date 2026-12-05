@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Interaktif: Sputtering</title>
+<link rel="stylesheet" href="lab.css">
+</head>
+<body>
+
+<section class="panel" id="p1">
+  <h2>1. Tumbukan ion dengan atom target</h2>
+  <p class="lead">Ion menumbuk atom target secara lenting (tumbukan biner, lurus). Pilih ion dan target, lalu lihat berapa bagian energi ion yang berpindah ke atom target: faktor kecocokan massa γ = 4M₁M₂/(M₁+M₂)².</p>
+  <div class="controls">
+    <div class="control"><label for="ion">Ion (M₁)</label><select id="ion"></select></div>
+    <div class="control"><label for="tgt">Atom target (M₂)</label><select id="tgt"></select></div>
+    <div class="control"><label for="E">Energi ion E</label><input type="range" id="E" min="20" max="1000" step="10" value="500"><output for="E"></output></div>
+  </div>
+  <canvas id="c1"></canvas>
+  <div class="readout">
+    <div>γ = <b id="gamma"></b></div>
+    <div>energi maks. ke target γE = <b id="tmax"></b></div>
+    <div>ion setelah tumbukan: <b id="ionafter"></b></div>
+  </div>
+  <p class="note">Model: tumbukan lenting satu dimensi (tumbukan sentral). Pada tumbukan miring, energi yang berpindah lebih kecil dari γE.</p>
+</section>
+
+<section class="panel" id="p2">
+  <h2>2. Sputter yield Y(E)</h2>
+  <p class="lead">Rata-rata jumlah atom yang terlepas per ion datang, untuk pasangan ion–target di atas. Garis: teori kaskade Sigmund dengan koreksi ambang Bohdansky. Titik: data ukur Ar⁺ 500 eV (Laegreid &amp; Wehner, 1961).</p>
+  <canvas id="c2"></canvas>
+  <div class="readout">
+    <div>Y pada E terpilih = <b id="yE"></b> atom/ion</div>
+    <div>energi ambang E<sub>th</sub> ≈ <b id="eth"></b></div>
+    <div>energi ikat permukaan U<sub>s</sub> = <b id="us"></b></div>
+  </div>
+  <div class="legend"><span style="--c: var(--secondary)">model (target terpilih)</span><span style="--c: var(--tertiary)">data Ar⁺ 500 eV</span></div>
+  <p class="note">Model sederhana: Y ≈ (3/4π²)·α·γE/U<sub>s</sub> × (1 − (E<sub>th</sub>/E)<sup>2/3</sup>)(1 − E<sub>th</sub>/E)², dengan E<sub>th</sub> ≈ 8U<sub>s</sub>(M₁/M₂)<sup>2/5</sup> dan α ≈ 0,2–0,5 naik dengan M₂/M₁. Rumus Sigmund berlaku sampai sekitar 1 keV dan cenderung melebih-lebihkan Y untuk target ringan berikatan kuat (bandingkan Si dan W dengan datanya). Gunakan untuk melihat kecenderungan, bukan angka pasti.</p>
+</section>
+
+<section class="panel" id="p3">
+  <h2>3. Magnetron: kenapa magnet menahan elektron di dekat target</h2>
+  <p class="lead">Medan listrik di depan katoda mendorong elektron menjauhi target. Medan magnet sejajar permukaan membelokkan elektron menjadi lintasan sikloid yang terus kembali ke dekat target, sehingga jalurnya jauh lebih panjang dan ia sempat mengionisasi lebih banyak atom Ar.</p>
+  <div class="controls">
+    <div class="control"><label for="B">Kuat medan magnet B (relatif)</label><input type="range" id="B" min="0" max="3" step="0.05" value="1.5"><output for="B"></output></div>
+  </div>
+  <div class="buttons"><button id="relaunch" class="primary">Lepaskan elektron lagi</button></div>
+  <canvas id="c3"></canvas>
+  <div class="readout">
+    <div>panjang lintasan dalam zona plasma: <b id="path"></b></div>
+    <div>tinggi lompatan maks. ≈ 2mE/(eB²): <b id="hop"></b></div>
+  </div>
+  <p class="note">Satuan dinormalisasi. Medan listrik dianggap seragam dan B sejajar permukaan; pada magnetron sungguhan B melengkung membentuk jalur "racetrack", tempat target paling cepat terkikis.</p>
+</section>
+
+<script src="lab.js"></script>
+<script>
+// ---------------------------------------------------------------- data
+const IONS = { He: 4.003, Ne: 20.18, Ar: 39.95, Kr: 83.80, Xe: 131.29 }
+// mass (u), surface binding energy U_s ≈ sublimation enthalpy (eV), measured Y for 500 eV Ar+
+const TARGETS = {
+  C:  { M: 12.011, Us: 7.41, y500: 0.12 },
+  Al: { M: 26.98,  Us: 3.36 },
+  Si: { M: 28.09,  Us: 4.70, y500: 0.50 },
+  Ti: { M: 47.87,  Us: 4.89, y500: 0.51 },
+  Cu: { M: 63.55,  Us: 3.52, y500: 2.35 },
+  Ag: { M: 107.87, Us: 2.97, y500: 3.1 },
+  W:  { M: 183.84, Us: 8.68, y500: 0.57 },
+  Au: { M: 196.97, Us: 3.80, y500: 2.4 },
+}
+const $ = (id) => document.getElementById(id)
+for (const k in IONS) $("ion").add(new Option(`${k} (${IONS[k]} u)`, k))
+for (const k in TARGETS) $("tgt").add(new Option(`${k} (${TARGETS[k].M} u)`, k))
+$("ion").value = "Ar"; $("tgt").value = "Cu"
+
+const state = { E: 500 }
+const gammaOf = (m1, m2) => (4 * m1 * m2) / (m1 + m2) ** 2
+function alphaOf(r) { // r = M2/M1; log-interpolated 0.2 (r ≤ 0.5) … 0.5 (r ≥ 5)
+  const t = Math.min(1, Math.max(0, Math.log(r / 0.5) / Math.log(10)))
+  return 0.2 + 0.3 * t
+}
+function yieldOf(E, m1, t) {
+  const g = gammaOf(m1, t.M)
+  const Eth = 8 * t.Us * Math.pow(m1 / t.M, 0.4)
+  if (E <= Eth) return { Y: 0, Eth }
+  const ys = (3 / (4 * Math.PI ** 2)) * alphaOf(t.M / m1) * (g * E) / t.Us
+  const x = Eth / E
+  return { Y: ys * (1 - Math.pow(x, 2 / 3)) * (1 - x) ** 2, Eth }
+}
+const fmt = Lab.fmt
+
+// ---------------------------------------------------------------- panel 1: collision animation
+let t1 = 0
+function drawCollision() {
+  const m1 = IONS[$("ion").value], m2 = TARGETS[$("tgt").value].M
+  const { ctx, w, h } = Lab.canvas($("c1"), 150)
+  const r1 = 7 + 3.2 * Math.cbrt(m1), r2 = 7 + 3.2 * Math.cbrt(m2)
+  const v1 = 1, v1p = ((m1 - m2) / (m1 + m2)) * v1, v2p = ((2 * m1) / (m1 + m2)) * v1
+  const xc = w * 0.55, speed = w * 0.38
+  const T = (t1 % 3.2) - 1.2 // < 0 before impact, > 0 after
+  let x1, x2
+  if (T < 0) { x1 = xc - r1 - r2 + T * speed; x2 = xc }
+  else { x1 = xc - r1 - r2 + T * speed * v1p; x2 = xc + T * speed * v2p }
+  const y = h / 2 + 8
+  ctx.clearRect(0, 0, w, h)
+  ctx.strokeStyle = Lab.color("lightgray"); ctx.beginPath(); ctx.moveTo(0, y + r2 + 6); ctx.lineTo(w, y + r2 + 6); ctx.stroke()
+  const ball = (x, r, c, label) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill()
+    ctx.fillStyle = Lab.color("light"); ctx.font = "600 12px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"
+    ctx.fillText(label, x, y)
+  }
+  ball(x2, r2, Lab.color("darkgray"), $("tgt").value)
+  ball(x1, r1, Lab.color("secondary"), $("ion").value + "⁺")
+  ctx.fillStyle = Lab.color("darkgray"); ctx.font = "13px system-ui"; ctx.textAlign = "left"
+  ctx.fillText(T < 0 ? "sebelum tumbukan" : "sesudah tumbukan", 10, 20)
+}
+function updateNumbers() {
+  const m1 = IONS[$("ion").value], t = TARGETS[$("tgt").value], E = state.E
+  const g = gammaOf(m1, t.M)
+  $("gamma").textContent = fmt(g, 3)
+  $("tmax").textContent = fmt(g * E, 0) + " eV"
+  const v1p = (m1 - t.M) / (m1 + t.M)
+  $("ionafter").textContent = Math.abs(v1p) < 0.02 ? "berhenti" : v1p < 0
+    ? `memantul balik membawa ${fmt(v1p ** 2 * 100, 0)}% energi` : `terus maju membawa ${fmt(v1p ** 2 * 100, 0)}% energi`
+  const { Y, Eth } = yieldOf(E, m1, t)
+  $("yE").textContent = fmt(Y, 2); $("eth").textContent = fmt(Eth, 0) + " eV"; $("us").textContent = fmt(t.Us, 2) + " eV"
+  drawYield()
+}
+
+// ---------------------------------------------------------------- panel 2: yield curve
+function drawYield() {
+  const m1 = IONS[$("ion").value], key = $("tgt").value, t = TARGETS[key]
+  const { ctx, w, h } = Lab.canvas($("c2"), 260)
+  const L = 44, R = 14, T = 14, B = 34, Emax = 1000
+  const pts = []
+  for (let E = 0; E <= Emax; E += 5) pts.push([E, yieldOf(E, m1, t).Y])
+  let ymax = Math.max(1, ...pts.map((p) => p[1]))
+  if (m1 === IONS.Ar) for (const k in TARGETS) if (TARGETS[k].y500) ymax = Math.max(ymax, TARGETS[k].y500)
+  ymax = Math.ceil(ymax * 1.15 * 2) / 2
+  const X = (E) => L + ((w - L - R) * E) / Emax, Y = (y) => h - B - ((h - B - T) * y) / ymax
+  ctx.clearRect(0, 0, w, h)
+  ctx.strokeStyle = Lab.color("lightgray"); ctx.fillStyle = Lab.color("gray"); ctx.font = "12px system-ui"; ctx.lineWidth = 1
+  for (let E = 0; E <= Emax; E += 200) { ctx.beginPath(); ctx.moveTo(X(E), T); ctx.lineTo(X(E), h - B); ctx.stroke(); ctx.textAlign = "center"; ctx.fillText(E, X(E), h - B + 16) }
+  const step = ymax > 4 ? 1 : 0.5
+  for (let y = 0; y <= ymax + 1e-9; y += step) { ctx.beginPath(); ctx.moveTo(L, Y(y)); ctx.lineTo(w - R, Y(y)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText(fmt(y, step < 1 ? 1 : 0), L - 6, Y(y) + 4) }
+  ctx.textAlign = "center"; ctx.fillText("energi ion E (eV)", (L + w - R) / 2, h - 4)
+  ctx.save(); ctx.translate(12, (T + h - B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("Y (atom/ion)", 0, 0); ctx.restore()
+  ctx.strokeStyle = Lab.color("secondary"); ctx.lineWidth = 2.5; ctx.beginPath()
+  pts.forEach(([E, y], i) => (i ? ctx.lineTo(X(E), Y(y)) : ctx.moveTo(X(E), Y(y)))); ctx.stroke()
+  // measured points (Ar+ 500 eV) when the ion is Ar
+  if (m1 === IONS.Ar) {
+    ctx.font = "11px system-ui"
+    const meas = Object.keys(TARGETS).filter((k) => TARGETS[k].y500).sort((a, b) => TARGETS[a].y500 - TARGETS[b].y500)
+    meas.forEach((k, i) => {
+      const d = TARGETS[k], left = i % 2 === 1
+      ctx.fillStyle = Lab.color("tertiary"); ctx.beginPath(); ctx.arc(X(500), Y(d.y500), k === key ? 6 : 4, 0, 2 * Math.PI); ctx.fill()
+      ctx.fillStyle = Lab.color("darkgray"); ctx.textAlign = left ? "right" : "left"
+      ctx.fillText(`${k} ${fmt(d.y500, 2)}`, X(500) + (left ? -9 : 9), Y(d.y500) + 4)
+    })
+  }
+  const yE = yieldOf(state.E, m1, t).Y
+  ctx.fillStyle = Lab.color("secondary"); ctx.beginPath(); ctx.arc(X(state.E), Y(yE), 5, 0, 2 * Math.PI); ctx.fill()
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = Lab.color("gray"); ctx.lineWidth = 1
+  ctx.beginPath(); ctx.moveTo(X(state.E), h - B); ctx.lineTo(X(state.E), Y(yE)); ctx.stroke(); ctx.setLineDash([])
+}
+
+// ---------------------------------------------------------------- panel 3: magnetron electron
+const mag = { B: 1.5, trail: [], x: 0, y: 0, vx: 0, vy: 0, path: 0, running: false }
+const E0 = 1, ZONE = 1.6, VIEW = 4.5 // plasma zone height and visible height (normalised)
+function launch() { Object.assign(mag, { trail: [[0, 0]], x: 0, y: 0, vx: 0, vy: 0, path: 0, running: true }) }
+function stepMag(dt) {
+  if (!mag.running) return
+  for (let k = 0; k < 8; k++) {
+    // electron: F = -e(E + v×B), E = -E0 ŷ (points at the target), B = B ẑ; units e = m = 1
+    const ax = -mag.vy * mag.B, ay = E0 + mag.vx * mag.B
+    mag.vx += ax * dt; mag.vy += ay * dt
+    const nx = mag.x + mag.vx * dt, ny = Math.max(0, mag.y + mag.vy * dt)
+    if (ny < ZONE) mag.path += Math.hypot(nx - mag.x, ny - mag.y)
+    mag.x = nx; mag.y = ny
+    if (mag.y === 0 && mag.vy < 0) mag.vy = 0
+  }
+  mag.trail.push([mag.x, mag.y])
+  if (mag.y > VIEW || mag.x < -60 || mag.trail.length > 6000) mag.running = false
+}
+function drawMag() {
+  const { ctx, w, h } = Lab.canvas($("c3"), 230)
+  const base = h - 30, s = (h - 50) / VIEW, x0 = w - 30
+  const X = (x) => x0 + x * s, Y = (y) => base - y * s
+  ctx.clearRect(0, 0, w, h)
+  ctx.fillStyle = Lab.color("highlight"); ctx.fillRect(0, Y(ZONE), w, base - Y(ZONE))
+  ctx.fillStyle = Lab.color("darkgray"); ctx.fillRect(0, base, w, 10)
+  ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.fillStyle = Lab.color("gray")
+  ctx.fillText("zona plasma (dekat target)", 8, Y(ZONE) + 15)
+  ctx.fillStyle = Lab.color("light"); ctx.fillText("target (katoda, negatif)", 8, base + 9)
+  if (mag.B > 0) {
+    ctx.fillStyle = Lab.color("gray"); ctx.textAlign = "right"
+    for (let gx = w - 50; gx > 10; gx -= 70) for (let gy = Y(VIEW - 0.3); gy < base - 15; gy += 55) { ctx.beginPath(); ctx.arc(gx, gy, 2, 0, 2 * Math.PI); ctx.fill() }
+    ctx.fillText("• B keluar layar", w - 8, 16)
+  }
+  ctx.strokeStyle = Lab.color("secondary"); ctx.lineWidth = 2; ctx.beginPath()
+  mag.trail.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)))); ctx.stroke()
+  const [lx, ly] = mag.trail[mag.trail.length - 1] || [0, 0]
+  ctx.fillStyle = Lab.color("tertiary"); ctx.beginPath(); ctx.arc(X(lx), Y(ly), 5, 0, 2 * Math.PI); ctx.fill()
+  $("path").textContent = fmt(mag.path, 1) + " satuan" + (mag.running ? "" : mag.y > VIEW ? " (elektron lolos dari zona plasma)" : "")
+  $("hop").textContent = mag.B > 0 ? fmt(Math.min(99, (2 * E0) / mag.B ** 2), 2) + " satuan" : "tak terbatas (tanpa B)"
+}
+
+// ---------------------------------------------------------------- wiring
+Lab.slider("E", (v) => { state.E = v; updateNumbers() }, (v) => v + " eV")
+$("ion").addEventListener("change", updateNumbers)
+$("tgt").addEventListener("change", updateNumbers)
+Lab.slider("B", (v) => { mag.B = v; launch() }, (v) => fmt(v, 2))
+$("relaunch").addEventListener("click", launch)
+Lab.onTheme(() => { updateNumbers(); drawCollision(); drawMag() })
+updateNumbers(); launch()
+const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+let last = performance.now()
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now
+  t1 += dt * (reduce ? 0 : 0.9); if (reduce) t1 = 2.4
+  drawCollision(); stepMag(0.01); drawMag()
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

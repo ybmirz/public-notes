@@ -7,7 +7,7 @@ Publishes classmates' papers (PDF/DOCX) as a topic-organised book, verbatim, and
 index.md                      hand-written "about" prose (never generated or hashed)
 Kontributor.md                generated table name | NIM | program | articles (between classwork:table markers)
 01 Deposisi Fisis (PVD)/      chapter pvd;  index.md = hand intro + generated section list
-  01 Sputtering/              section: <Title>.md, attachments/<slug>-fig-NN.png, original/<file>
+  01 Sputtering/              section: index.md (hand intro + generated article list and prev/up/next nav), <Title>.md, attachments/<slug>-fig-NN.png, original/<file>
 02 Deposisi Kimia (CVD)/      chapter cvd
 _unsorted/                    only for drafts whose topic is not known yet (never published)
 ```

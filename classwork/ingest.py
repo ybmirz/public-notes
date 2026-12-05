@@ -189,7 +189,8 @@ def _span_kind(s: dict) -> str:
     f = s["font"].lower()
     bold = bool(s["flags"] & 16) or "bold" in f
     ital = bool(s["flags"] & 2) or "italic" in f or "oblique" in f
-    return ("b" if bold else "") + ("i" if ital else "") or "t"
+    kind = ("b" if bold else "") + ("i" if ital else "") or "t"
+    return kind + ("s" if s["flags"] & 1 else "")  # s = superscript (10<sup>-8</sup>, note marks)
 
 
 def _segments(spans: list[tuple[str, str]]) -> list[list[str]]:
@@ -230,11 +231,13 @@ def pdf_rows(pdf: Path) -> list[list[dict]]:
         for cy, x0, y0, y1, x1, spans in lines:
             if rows and abs(cy - rows[-1]["cy"]) <= 3.5:
                 r = rows[-1]
+                r["size"] = max(r["size"], max(s["size"] for s in spans))
                 r["lines"].append((x0, spans))
                 r["y0"], r["y1"] = min(r["y0"], y0), max(r["y1"], y1)
                 r["x1"] = max(r["x1"], x1)
             else:
-                rows.append({"cy": cy, "y0": y0, "y1": y1, "x1": x1, "lines": [(x0, spans)]})
+                rows.append({"cy": cy, "y0": y0, "y1": y1, "x1": x1, "lines": [(x0, spans)],
+                             "size": max(s["size"] for s in spans)})
         for r in rows:
             r["lines"].sort(key=lambda t: t[0])
             flat: list[tuple[str, str]] = []
@@ -308,6 +311,8 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
                 continue
             lead, core, trail = re.match(r"^(\s*)(.*?)(\s*)$", t, re.S).groups()
             core = esc_chars(core)
+            if core and "s" in k:
+                core = f"<sup>{core}</sup>"
             if core and "b" in k and "i" in k:
                 core = f"***{core}***"
             elif core and "b" in k:
@@ -326,6 +331,7 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
         rows = [r for i, r in enumerate(rows) if i not in drops.get(no, set())]
         body = [r for r in rows if len(r["plain"].strip()) >= 30 and not _is_display(r, 0)]
         mode = Counter(round(r["x0"]) for r in body).most_common(1)[0][0] if body else 0
+        bsize = Counter(round(r["size"], 1) for r in body).most_common(1)[0][0] if body else 0
         imgs = list(figs.get(no, []))
         items: list[list] = []   # [kind, payload]
         buf: list[str] = []
@@ -355,7 +361,10 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
                 else:
                     k_eq += 1
                     items.append(["eq", [txt], k_eq])
-            elif all(k in ("b", "bi") or not t.strip() for k, t in r["segs"]) and len(txt) <= 100:
+            elif ((all(k in ("b", "bi") or not t.strip() or re.fullmatch(r"[\s,.:;]+", t)
+                       for k, t in r["segs"]) and any(k in ("b", "bi") for k, _ in r["segs"])
+                   or (bsize and r["size"] >= 1.25 * bsize and not CAPTION.match(txt)))
+                  and len(txt) <= 100):  # a bold title line, maybe with trailing "," in plain
                 flush()
                 if (items and items[-1][0] == "head" and gap <= 1.8 * h and not _ENUM.match(txt)
                         and not txt.startswith("Tahap")):
@@ -363,7 +372,7 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
                 else:
                     items.append(["head", txt, None])
             else:
-                is_li = txt.startswith("•")
+                is_li = txt.startswith("•") or bool(re.match(r"^[-–]\s", txt))
                 ends = bool(prev) and bool(_SENT_END.search(prev["plain"].strip()))
                 new = bool(buf) and not prev["plain"].rstrip().endswith("-") and (
                     is_li or gap > 1.2 * h
@@ -376,10 +385,28 @@ def pdf_to_markdown(pdf: Path, cover_pages: int, tmp: Path, slug: str):
                     or (CAPTION.match(buf_first) and (
                         re.search(r"[.!?]$", prev["plain"].strip())
                         or (prev["x1"] < rmax - 25 and r["x0"] <= prev["x0"] - 10))))
+                if (not buf and not is_li and items and items[-1][0] == "li" and prev is not None
+                        and r["x0"] >= prev["x0"] + 5 and gap <= 1.2 * h):
+                    items[-1][1][0] += " " + row_md(r, no).strip()   # wrapped bullet text
+                    prev = r
+                    continue
+                if buf and not is_li:
+                    hang = (r["x0"] >= prev["x0"] + 10 and len(buf) == 1 and first_x is not None
+                            and abs(first_x - mode) < 5 and re.search(r"\(\d{4}[a-z]?[,)]", buf_first))
+                    label = (prev["x1"] < rmax - 25 and len(txt) <= 40 and re.search(r"[,:]$", txt)
+                             and r["x1"] < rmax - 25)
+                    outdent = r["x0"] <= prev["x0"] - 10 and len(buf) >= 2
+                    nextref = (re.search(r"\.$", prev["plain"].strip()) is not None
+                               and re.match(r"^[A-Z][\w.&'’ ,-]{1,80}?\(\d{4}", txt) is not None
+                               and re.search(r"\(\d{4}", buf_first) is not None)
+                    if hang:
+                        new = False      # second line of a reference with a hanging indent
+                    elif label or outdent or nextref:
+                        new = True       # "Kelebihan," on its own line / next hanging-indent entry
                 if new or is_li or not buf:
                     flush()
                     if is_li:
-                        items.append(["li", [row_md(r, no).replace("•", "", 1).strip()], None])
+                        items.append(["li", [re.sub(r"^\s*(?:•|\\?[-–])\s*", "", row_md(r, no))], None])
                         prev = r
                         continue
                 if not buf:
@@ -868,19 +895,35 @@ def refresh(content_root: Path) -> None:
     # "./x" and bare folder-relative links wrongly; a root-anchored path always resolves
     link = lambda p: quote(p.relative_to(root.parents[2]).as_posix().removesuffix(".md"))  # noqa: E731
     cell = lambda s: str(s).replace("|", "\\|")  # noqa: E731
+    nimtxt = lambda n: "NIM menyusul" if str(n) in ("00000000", "TBD", "") else str(n)  # noqa: E731
     for code, cdir in C.CHAPTERS.items():
         cpath = root / cdir
         if not cpath.is_dir():
             continue
         lines = []
-        for sd in sorted(d for d in cpath.iterdir() if d.is_dir() and re.match(r"^\d\d ", d.name)):
+        sdirs = sorted(d for d in cpath.iterdir() if d.is_dir() and re.match(r"^\d\d ", d.name))
+        bab = list(C.CHAPTERS).index(code) + 1
+        for si, sd in enumerate(sdirs):
             items = sorted(((fm.get("order", 0), p, fm) for p, fm in arts if p.parent == sd),
                            key=lambda x: (x[0], x[1].name))
-            lines.append(f"- **{sd.name[3:]}**")
+            lines.append(f"- **[{sd.name[3:]}]({link(sd / 'index.md')})**")
+            sec = []
             for _, p, fm in items:
                 a = fm["authors"][0]
                 lines.append(f"  - [{fm['title']}]({link(p)})"
-                             f" — {a['name']} ({a['nim']})")
+                             f" — {a['name']} ({nimtxt(a['nim'])})")
+                sec.append(f"- **[{fm['title']}]({link(p)})** — {a['name']} ({nimtxt(a['nim'])})"
+                           + (f"\n  {fm['description']}" if fm.get("description") else ""))
+            # section page: hand-written intro (kept) + generated article list and navigation
+            nav = [f"[↑ Bab {bab} · {cdir[3:]}]({link(cpath / 'index.md')})"]
+            if si > 0:
+                nav.insert(0, f"[← {sdirs[si - 1].name[3:]}]({link(sdirs[si - 1] / 'index.md')})")
+            if si + 1 < len(sdirs):
+                nav.append(f"[{sdirs[si + 1].name[3:]} →]({link(sdirs[si + 1] / 'index.md')})")
+            sstub = (f"---\ntitle: \"{sd.name[3:]}\"\ntags: [fi5131-classwork]\n---\n"
+                     "<!-- hand-written section intro goes here -->\n")
+            _replace_table(sd / "index.md", "### Artikel\n\n" + ("\n".join(sec) or "_(belum ada artikel)_")
+                           + "\n\n" + " · ".join(nav), sstub)
         stub = (f"---\ntitle: \"{cdir[3:]}\"\ntags: [fi5131-classwork]\n---\n"
                 "<!-- hand-written chapter intro goes here -->\n")
         _replace_table(cpath / "index.md", "\n".join(lines) or "_(belum ada artikel)_", stub)
@@ -892,7 +935,7 @@ def refresh(content_root: Path) -> None:
     for (nim, name, prog), lst in sorted(by.items()):
         links = "; ".join(f"[{cell(fm['title'])}]({link(p)})"
                           for p, fm in sorted(lst, key=lambda x: x[1]["title"]))
-        rows.append(f"| {cell(name)} | {nim} | {cell(prog)} | {links} |")
+        rows.append(f"| {cell(name)} | {nimtxt(nim)} | {cell(prog)} | {links} |")
     stub = "---\ntitle: \"Kontributor\"\ntags: [fi5131-classwork]\n---\n"
     _replace_table(root / "Kontributor.md", "\n".join(rows), stub)
 

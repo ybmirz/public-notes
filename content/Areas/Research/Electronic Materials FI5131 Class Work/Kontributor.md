@@ -6,6 +6,7 @@ tags: [fi5131-classwork]
 <!-- classwork:table:start -->
 | Nama | NIM | Program | Artikel |
 |---|---|---|---|
+| Nashwan Chakap N | NIM menyusul |  | [Molekular Beam Epitaxy](Areas/Research/Electronic%20Materials%20FI5131%20Class%20Work/01%20Deposisi%20Fisis%20%28PVD%29/04%20MBE/Molekular%20Beam%20Epitaxy) |
 | Anak Agung Gde Suyoga Wiguna | 20225015 |  | [Chemical Vapor Deposition (CVD): Prinsip Dasar, Mekanisme Deposisi, dan Aplikasi Dalam Rekayasa Material](Areas/Research/Electronic%20Materials%20FI5131%20Class%20Work/02%20Deposisi%20Kimia%20%28CVD%29/01%20Prinsip%20Dasar%20CVD/Chemical%20Vapor%20Deposition%20%28CVD%29%20Prinsip%20Dasar%20Mekanisme%20Deposisi%20dan%20Aplikasi%20Dalam%20Rekayasa%20Material) |
 | Andrian | 20225306 | Magister Fisika | [Plasma Enhanced Chemical Vapor Deposition (PECVD)](Areas/Research/Electronic%20Materials%20FI5131%20Class%20Work/02%20Deposisi%20Kimia%20%28CVD%29/02%20PECVD/Plasma%20Enhanced%20Chemical%20Vapor%20Deposition%20%28PECVD%29) |
 | Muhammad Ilham Gusti Yuliantoro | 20226002 |  | [MOCVD (Metal-organic chemical vapor deposition)](Areas/Research/Electronic%20Materials%20FI5131%20Class%20Work/02%20Deposisi%20Kimia%20%28CVD%29/03%20MOCVD/MOCVD%20%28Metal-organic%20chemical%20vapor%20deposition%29) |

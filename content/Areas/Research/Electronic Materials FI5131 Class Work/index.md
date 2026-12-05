@@ -26,10 +26,10 @@ Deposisi adalah cara menumbuhkan lapisan itu. Pada hampir semua metode di buku i
 
 Buku ini disusun per topik, bukan per penulis. Ada dua bab:
 
-- **[[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/index|Bab 1 · Deposisi Fisis (PVD)]]**: Sputtering, Laser Ablation, dan Evaporasi Vakum. Mulai dari sini kalau ingin melihat bagaimana atom "dipindahkan" secara fisik dari sumber ke substrat.
+- **[[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/index|Bab 1 · Deposisi Fisis (PVD)]]**: Sputtering, Laser Ablation, Evaporasi Vakum, dan MBE. Mulai dari sini kalau ingin melihat bagaimana atom "dipindahkan" secara fisik dari sumber ke substrat.
 - **[[Areas/Research/Electronic Materials FI5131 Class Work/02 Deposisi Kimia (CVD)/index|Bab 2 · Deposisi Kimia (CVD)]]**: Prinsip Dasar CVD, PECVD, MOCVD, dan ALD. Mulai dari sini kalau ingin melihat bagaimana lapisan dibentuk lewat reaksi kimia gas.
 
-Urutan yang disarankan: Bab 1 lalu Bab 2. Setiap halaman bab menjelaskan singkat isi tiap artikel dan urutan bacanya. Setiap artikel berdiri sendiri, jadi boleh langsung melompat ke topik yang dibutuhkan. Di bagian atas tiap artikel ada tautan ke artikel sebelum dan sesudahnya.
+Urutan yang disarankan: Bab 1 lalu Bab 2. Setiap halaman bab menjelaskan singkat isi tiap artikel dan urutan bacanya, dan setiap bagian (misalnya Sputtering atau ALD) punya halaman pengantar sendiri. Setiap artikel berdiri sendiri, jadi boleh langsung melompat ke topik yang dibutuhkan. Di bagian atas tiap artikel ada tautan ke artikel sebelum dan sesudahnya.
 
 Beberapa penulis bisa menulis tentang topik yang sama; tulisan mereka diletakkan di folder bagian yang sama.
 

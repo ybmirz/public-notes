@@ -1,3 +1,8 @@
+---
+aliases:
+  - "../../Projects/KNNO/KNNO"
+archived: 2026-12-09
+---
 Starting a new chapter in my life.
 Building and bootstrapping a new coffee roastery - not just to sell and build a cafe (long term dream), but to continuously improve myself through all my senses. Including, taste.
 

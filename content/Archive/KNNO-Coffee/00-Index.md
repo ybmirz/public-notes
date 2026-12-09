@@ -6,6 +6,9 @@ launch_target: 2026-07
 created: 2026-05-04
 updated: 2026-05-04
 tags: [knno, coffee, business, index, moc]
+aliases:
+  - "../../Areas/KNNO-Coffee/00-Index"
+archived: 2026-12-09
 ---
 
 # KNNO Coffee 珈 — Master Index

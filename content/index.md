@@ -1,6 +1,6 @@
 ---
-title: "miru's notes · Mirza Hidayat"
-description: "Mirza Hidayat's public notes: physics (Magister Fisika ITB), quantum computing research, software, coffee, and the FI5131 shared book on thin-film deposition."
+title: "miru's notes"
+description: "Mirza Hidayat's public notes: technical lead of IoTWatt at Saturn Pyro Sdn. Bhd., Magister Fisika (physics master's) student at ITB, quantum computing research, AI-assisted engineering, and coffee."
 aliases: ["Welcome!-🛰️"]
 ---
 > ***I exist.' In thousands of agonies -- I exist.*** - the brothers karamazov
@@ -9,6 +9,8 @@ Hello there 👋 <br>
 Seems like in one way or another, I got your attention to stumble upon this repository of information. Thanks for stopping by! Hope I manage to drop some bits of information that you'd find useful, or at the least thought-provoking. 
 
 Hit me up, always down for a chat - hit me up on [discord](https://discordapp.com/users/574558925224017920) `xenonial` or be a romantic and [mail me](mailto:me@mirzahiday.at). I enjoy thoughtful and intellectual discussions, and all parties playing self-devil's advocate.
+**Start here:** [[about|About me]] (who I am, Saturn Pyro / IoTWatt, physics at ITB) · [[Writing]] (posts, newest first) · [[Electronic Materials FI5131 Class Work|FI5131 deposition book]]
+
 ### What is this?
 
 This is my lovely digital garden. A person of importance in my life once shared with me on the worries of a digital footprint, anything that gets put out there can easily be made incriminating, for or against you. 

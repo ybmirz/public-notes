@@ -9,7 +9,7 @@ import * as Plugin from "./quartz/plugins"
 const config: QuartzConfig = {
   configuration: {
     pageTitle: "📖 miru's notes",
-    pageTitleSuffix: "",
+    pageTitleSuffix: " · Mirza Hidayat",
     enableSPA: true,
     enablePopovers: true,
     analytics: {
@@ -18,7 +18,7 @@ const config: QuartzConfig = {
     },
     locale: "en-US",
     baseUrl: "notes.mirzahiday.at",
-    ignorePatterns: ["private", "templates", ".obsidian"],
+    ignorePatterns: ["private", "templates", "**/Templates", "**/Template, *", ".obsidian"],
     defaultDateType: "created",
     generateSocialImages: false,
     theme: {

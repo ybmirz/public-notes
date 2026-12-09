@@ -3,6 +3,7 @@ tags:
   - meta
   - work
   - focuses
+draft: true
 ---
 
 # Work Focuses

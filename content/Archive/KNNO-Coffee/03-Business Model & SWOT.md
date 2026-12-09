@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, business-model, swot, strategy]
+aliases:
+  - "../../Areas/KNNO-Coffee/03-Business-Model--and--SWOT"
+archived: 2026-12-09
 ---
 
 # 03 — Business Model & SWOT

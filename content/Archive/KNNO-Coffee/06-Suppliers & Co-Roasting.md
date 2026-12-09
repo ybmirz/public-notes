@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, suppliers, vendors, co-roasting, equipment]
+aliases:
+  - "../../Areas/KNNO-Coffee/06-Suppliers--and--Co-Roasting"
+archived: 2026-12-09
 ---
 
 # 06 — Suppliers & Co-Roasting

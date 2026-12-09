@@ -1,5 +1,6 @@
 import { i18n } from "../i18n"
 import { FullSlug, joinSegments, pathToRoot, simplifySlug } from "../util/path"
+import { PERSON, buildJsonLd } from "../util/seo"
 import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/resources"
 import { googleFontHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
@@ -75,7 +76,13 @@ export default (() => {
     // Get file description (priority: frontmatter > fileData > default)
     const fdDescription =
       fileData.description?.trim() ?? i18n(cfg.locale).propertyDefaults.description
-    const titleSuffix = cfg.pageTitleSuffix ?? ""
+    // Class-work articles carry their own `authors`; credit them in the title instead of the site owner.
+    const fmAuthors = fileData.frontmatter?.authors as unknown
+    const authorNames = Array.isArray(fmAuthors)
+      ? fmAuthors.map((a: any) => String(a?.name ?? a)).filter(Boolean)
+      : []
+    const titleSuffix =
+      authorNames.length > 0 ? ` · ${authorNames.join(", ")}` : (cfg.pageTitleSuffix ?? "")
     const title =
       (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) + titleSuffix
     let description = ""
@@ -158,6 +165,7 @@ export default (() => {
       ? url.toString()
       : `https://${joinSegments(cfg.baseUrl ?? "example.com", encodeURI(simplifySlug(fileData.slug!)))}`
     const socialUrl = canonicalUrl
+    const jsonLd = buildJsonLd(fileData, canonicalUrl, title, description, cfg.pageTitle)
 
     return (
       <head>
@@ -201,7 +209,11 @@ export default (() => {
         )}
         <link rel="icon" href={iconPath} />
         <meta name="description" content={description} />
+        <meta name="author" content={authorNames.length > 0 ? authorNames.join(", ") : PERSON.name} />
         <meta name="generator" content="Quartz" />
+        {jsonLd && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+        )}
         {css.map((resource) => CSSResourceToStyleElement(resource, true))}
         {js
           .filter((resource) => resource.loadTime === "beforeDOMReady")

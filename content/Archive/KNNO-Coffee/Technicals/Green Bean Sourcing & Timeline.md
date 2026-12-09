@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, sourcing, green, indonesia, suppliers, technical]
+aliases:
+  - "../../../Areas/KNNO-Coffee/Technicals/Green-Bean-Sourcing--and--Timeline"
+archived: 2026-12-09
 ---
 
 # Technicals — Green Bean Sourcing & Timeline

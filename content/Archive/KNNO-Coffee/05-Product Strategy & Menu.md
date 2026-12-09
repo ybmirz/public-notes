@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, product, menu, pricing, drinks]
+aliases:
+  - "../../Areas/KNNO-Coffee/05-Product-Strategy--and--Menu"
+archived: 2026-12-09
 ---
 
 # 05 — Product Strategy & Menu

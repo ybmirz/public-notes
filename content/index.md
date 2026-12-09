@@ -1,4 +1,6 @@
 ---
+title: "miru's notes · Mirza Hidayat"
+description: "Mirza Hidayat's public notes: physics (Magister Fisika ITB), quantum computing research, software, coffee, and the FI5131 shared book on thin-film deposition."
 aliases: ["Welcome!-🛰️"]
 ---
 > ***I exist.' In thousands of agonies -- I exist.*** - the brothers karamazov

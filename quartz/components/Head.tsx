@@ -1,5 +1,5 @@
 import { i18n } from "../i18n"
-import { FullSlug, joinSegments, pathToRoot } from "../util/path"
+import { FullSlug, joinSegments, pathToRoot, simplifySlug } from "../util/path"
 import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/resources"
 import { googleFontHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
@@ -150,9 +150,14 @@ export default (() => {
       ogImagePath = `https://${cfg.baseUrl}/static/${frontmatterImgUrl}`
     }
 
-    // Url of current page
-    const socialUrl =
-      fileData.slug === "404" ? url.toString() : joinSegments(url.toString(), fileData.slug!)
+    // Canonical URL of the current page, built exactly like the sitemap's <loc>
+    // (contentIndex.ts), so Google gets one address per page. The old
+    // joinSegments(url.toString(), slug) collapsed "https://" to "https:/".
+    const isNotFound = fileData.slug === "404"
+    const canonicalUrl = isNotFound
+      ? url.toString()
+      : `https://${joinSegments(cfg.baseUrl ?? "example.com", encodeURI(simplifySlug(fileData.slug!)))}`
+    const socialUrl = canonicalUrl
 
     return (
       <head>
@@ -191,6 +196,7 @@ export default (() => {
             <meta property="twitter:domain" content={cfg.baseUrl}></meta>
             <meta property="og:url" content={socialUrl}></meta>
             <meta property="twitter:url" content={socialUrl}></meta>
+            {!isNotFound && <link rel="canonical" href={canonicalUrl} />}
           </>
         )}
         <link rel="icon" href={iconPath} />

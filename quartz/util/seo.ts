@@ -41,6 +41,7 @@ export const PERSON = {
     "Specialty coffee",
   ],
   sameAs: ["https://github.com/ybmirz"],
+  subjectOf: { "@type": "SoftwareSourceCode", name: "The Learning Space (public)", codeRepository: "https://github.com/ybmirz/learning-space-public" },
 }
 
 const toIso = (d: unknown): string | undefined =>

@@ -13,7 +13,7 @@ tags:
 
 I came into the Magister Fisika at ITB from computer science. The courses (electrodynamics, analytical mechanics, theoretical physics, electronic materials) assume years of physics I mostly taught myself. So I built a workspace that makes catching up systematic instead of panicked.
 
-It lives in a GitHub repo called **the-learning-space**, built on a learning-harness setup. Right now the repo is private. I'll link it here when it's ready to share.
+It's built on LearnHarness. The public version is on GitHub: **[ybmirz/learning-space-public](https://github.com/ybmirz/learning-space-public)**, with the knowledge graph (about 4,600 concepts and 1,800 derivation chains) and the reading list. My full working copy stays private, because it holds textbooks, lecturer material, exam papers and graded work that aren't mine to share.
 
 ### What's in it
 
@@ -21,7 +21,11 @@ It lives in a GitHub repo called **the-learning-space**, built on a learning-har
 - **`notes/`**: my own notes, written in a notebook plugin that keeps version history.
 - **`chats/`**: teaching and practice sessions with an AI tutor, kept so I can see how my understanding changed.
 - **`graph/`**: a knowledge graph linking concepts across courses. Gauss's law in electrodynamics and the divergence theorem in mechanics are the same idea wearing different clothes.
-- **A few small plugins**: a notes reader, a sync that commits and pushes so the space follows me between machines, and a teach-then-practice mode.
+- **A few small plugins I wrote** (all open source, MIT):
+  - [notes reader](https://github.com/ybmirz/learnharness-notes-reader)
+  - [notebook with version history](https://github.com/ybmirz/learnharness-notebook)
+  - [sync](https://github.com/ybmirz/learnharness-harness-sync), which commits and pushes so the space follows me between machines
+  - [teach-then-practice](https://github.com/ybmirz/learnharness-teach-then-practice)
 
 ### How I use it
 

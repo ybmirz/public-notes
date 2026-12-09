@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, brand, marketing, content, social, design]
+aliases:
+  - "../../Areas/KNNO-Coffee/04-Brand--and--Marketing-Strategy"
+archived: 2026-12-09
 ---
 
 # 04 — Brand & Marketing Strategy

@@ -6,6 +6,9 @@ status: draft-v2
 updated: 2026-05-11
 target_launch: 2026-07
 tags: [knno, plan, timeline, gantt, execution]
+aliases:
+  - "../../Areas/KNNO-Coffee/08-Action-Plan--and--Timeline"
+archived: 2026-12-09
 ---
 
 # 08 — Action Plan & Timeline

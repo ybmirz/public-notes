@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, brand, positioning, strategy]
+aliases:
+  - "../../Areas/KNNO-Coffee/01-Concept--and--Positioning"
+archived: 2026-12-09
 ---
 
 # 01 — Concept & Positioning

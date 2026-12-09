@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, stock, inventory, operations, cart, sop]
+aliases:
+  - "../../../Areas/KNNO-Coffee/Technicals/Stock-Management--and--Operations"
+archived: 2026-12-09
 ---
 
 # Technicals — Stock Management & Operations

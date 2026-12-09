@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, risk, premortem, failure-modes]
+aliases:
+  - "../../Areas/KNNO-Coffee/07-Risks--and--Failure-Modes"
+archived: 2026-12-09
 ---
 
 # 07 — Risks & Failure Modes

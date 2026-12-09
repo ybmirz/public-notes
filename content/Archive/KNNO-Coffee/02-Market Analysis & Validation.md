@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, market, validation, personas, research]
+aliases:
+  - "../../Areas/KNNO-Coffee/02-Market-Analysis--and--Validation"
+archived: 2026-12-09
 ---
 
 # 02 — Market Analysis & Validation

@@ -5,6 +5,9 @@ parent: "[[00-Index]]"
 status: draft-v1
 updated: 2026-05-04
 tags: [knno, financials, projections, unit-economics, capex, p&l]
+aliases:
+  - "../../Areas/KNNO-Coffee/09-Financial-Projections-(Conservative)"
+archived: 2026-12-09
 ---
 
 # 09 — Financial Projections (Conservative)

@@ -8,6 +8,7 @@ tags: [knno, brand, positioning, strategy]
 aliases:
   - "../../Areas/KNNO-Coffee/01-Concept--and--Positioning"
 archived: 2026-12-09
+publish: true
 ---
 
 # 01 — Concept & Positioning

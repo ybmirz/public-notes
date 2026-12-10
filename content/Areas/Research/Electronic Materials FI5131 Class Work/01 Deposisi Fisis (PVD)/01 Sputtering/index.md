@@ -1,6 +1,7 @@
 ---
 title: "Sputtering"
 tags: [fi5131-classwork]
+publish: true
 ---
 Pada *sputtering*, atom dilepas dari target padat karena ditumbuk ion argon yang dipercepat dari plasma, lalu atom-atom itu terbang dan mengendap di substrat. Metode ini banyak dipakai di industri untuk logam, paduan, dan oksida.
 

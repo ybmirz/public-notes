@@ -4,6 +4,7 @@ description: "Visualisasi interaktif untuk tiap topik di buku FI5131: geser para
 tags:
   - fi5131-classwork
   - lab-interaktif
+publish: true
 ---
 
 Bagian ini berisi halaman interaktif untuk menemani artikel di buku. Setiap halaman memakai model sederhana: kamu bisa menggeser parameter (energi ion, lama pulse, jumlah siklus, kuat medan magnet, dan lainnya) lalu melihat akibatnya langsung pada grafik dan animasi.

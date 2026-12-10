@@ -21,6 +21,7 @@ conversion: pdf-slides
 aliases: []
 draft: false
 body_sha256: "d645e9e57a69806862a6349d4ab4032a41d721519c79c5ddd861568e0e219038"
+publish: true
 ---
 <!-- slide 1 -->
 ![Slide 1](atomic-layer-deposition-ald-fig-01.png)

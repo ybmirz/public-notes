@@ -8,6 +8,7 @@ tags: [knno, risk, premortem, failure-modes]
 aliases:
   - "../../Areas/KNNO-Coffee/07-Risks--and--Failure-Modes"
 archived: 2026-12-09
+publish: true
 ---
 
 # 07 — Risks & Failure Modes

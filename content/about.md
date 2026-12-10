@@ -3,6 +3,7 @@ title: About Mirza Hidayat
 description: "Mirza Hidayat is the technical lead of IoTWatt, the energy-management platform by Saturn Pyro Sdn. Bhd., and a Magister Fisika (Master of Physics) student at Institut Teknologi Bandung researching photonic quantum computing."
 tags:
   - about
+publish: true
 ---
 
 > _the short version, for people (and machines) trying to figure out who i am._

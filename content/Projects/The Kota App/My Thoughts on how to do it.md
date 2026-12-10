@@ -1,3 +1,6 @@
+---
+publish: true
+---
 **We're not recommending based on what's trending.** We're looking at places where actual communities form. That cozy bookshop where people stay for hours? That's a third place. That trendy Instagram cafe where everyone takes a photo and leaves? That's not. We can tell the difference by looking at patterns - do people come back? Do they bring friends? Do they stay awhile? Do different groups of people keep showing up independently?
 
 Think about your favorite coffee shop. Not the one with the best espresso technically, but the one where the barista knows your order, where you've had random conversations with strangers that turned into acquaintances, where you feel comfortable sitting for hours. That feeling - that's what we're trying to help people find.

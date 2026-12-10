@@ -1,6 +1,7 @@
 ---
 title: "PECVD"
 tags: [fi5131-classwork]
+publish: true
 ---
 *Plasma enhanced chemical vapor deposition* (PECVD) memakai plasma untuk memecah dan mengaktifkan gas prekursor. Karena energi reaksinya datang dari plasma, bukan hanya dari panas, lapisan bisa ditumbuhkan pada suhu substrat yang lebih rendah.
 

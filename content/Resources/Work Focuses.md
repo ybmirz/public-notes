@@ -4,6 +4,7 @@ tags:
   - work
   - focuses
 draft: true
+publish: true
 ---
 
 # Work Focuses

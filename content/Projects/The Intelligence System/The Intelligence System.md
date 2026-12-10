@@ -8,6 +8,7 @@ tags:
   - project
   - tooling
   - ai-agents
+publish: true
 ---
 
 > _how i stopped being the bottleneck in my own life. mostly._

@@ -8,6 +8,7 @@ tags: [knno, business-model, swot, strategy]
 aliases:
   - "../../Areas/KNNO-Coffee/03-Business-Model--and--SWOT"
 archived: 2026-12-09
+publish: true
 ---
 
 # 03 — Business Model & SWOT

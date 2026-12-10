@@ -4,6 +4,7 @@ aliases:
 description: Overview of my submission on encoding methods
 tags:
   - research-notes
+publish: true
 ---
  > Note: I love the fact that markdown has now become mainstream. As Kepano said ["companies that don't understand the importance of plain text is doomed"](https://x.com/kepano/status/1867655795522863330?s=12)  . The submission of the paper was added to this note through a plugin built around this idea.
  

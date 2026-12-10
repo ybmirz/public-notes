@@ -3,6 +3,7 @@ title: Writing
 description: "Posts by Mirza Hidayat on building IoTWatt at Saturn Pyro, studying physics at ITB, AI-assisted engineering, quantum computing and coffee. Newest first."
 tags:
   - writing
+publish: true
 ---
 
 > _the stuff i think is worth saying out loud. newest first._

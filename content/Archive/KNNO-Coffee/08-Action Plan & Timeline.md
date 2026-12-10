@@ -9,6 +9,7 @@ tags: [knno, plan, timeline, gantt, execution]
 aliases:
   - "../../Areas/KNNO-Coffee/08-Action-Plan--and--Timeline"
 archived: 2026-12-09
+publish: true
 ---
 
 # 08 — Action Plan & Timeline

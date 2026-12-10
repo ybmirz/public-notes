@@ -1,6 +1,7 @@
 ---
 title: "Molecular Beam Epitaxy (MBE)"
 tags: [fi5131-classwork]
+publish: true
 ---
 *Molecular beam epitaxy* (MBE) menumbuhkan lapisan kristal lapis demi lapis dari berkas atom atau molekul di vakum ultra-tinggi, dengan orientasi kristal yang mengikuti substrat (epitaksi). Laju penumbuhannya lambat tetapi sangat terkontrol, sehingga dipakai untuk semikonduktor dengan kemurnian dan keteraturan tinggi.
 

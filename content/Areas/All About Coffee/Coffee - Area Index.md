@@ -7,6 +7,7 @@ aliases:
   - "../All-About-Coffee/Equipment/Equipment-index"
   - "../All-About-Coffee/Experiments/Experiments-index"
   - "../All-About-Coffee/Processes--and--Theory/Processes--and--Theory-index"
+publish: true
 ---
 
 # All About Coffee — area index

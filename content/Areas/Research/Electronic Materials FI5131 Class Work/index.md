@@ -3,6 +3,7 @@ title: "Electronic Materials FI5131 Class Work"
 description: "Buku bersama kelas FI5131 Material Elektronik (2026) tentang deposisi lapisan tipis: PVD dan CVD, ditulis oleh mahasiswa dan dipublikasikan apa adanya."
 tags:
   - fi5131-classwork
+publish: true
 ---
 
 ## Tentang folder ini

@@ -7,6 +7,7 @@ tags:
   - physics
   - learning
   - tooling
+publish: true
 ---
 
 > _a physics master's after a computer science degree means a lot of catching up. this is how i do it._

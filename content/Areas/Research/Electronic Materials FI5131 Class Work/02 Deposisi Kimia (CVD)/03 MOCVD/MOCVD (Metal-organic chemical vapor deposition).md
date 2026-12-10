@@ -21,6 +21,7 @@ conversion: docx-pandoc
 aliases: []
 draft: false
 body_sha256: "6b55b732a13cd2ef4747c6f563c011f02a09c3dd72e02760c3e0f7d7b496eff9"
+publish: true
 ---
 **MOCVD (Metal-organic chemical vapor deposition)**
 

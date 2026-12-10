@@ -1,6 +1,7 @@
 ---
 tags:
   - software-development
+publish: true
 ---
 Notes:
 - What exactly is a portfolio?

@@ -1,6 +1,7 @@
 ---
 title: "Laser Ablation"
 tags: [fi5131-classwork]
+publish: true
 ---
 Pada *laser ablation*, pulsa laser yang sangat singkat diserap permukaan target sehingga material terlepas dan membentuk *plume* (gumpalan uap dan plasma). Jika *plume* itu diarahkan ke substrat, metodenya disebut *pulsed laser deposition* (PLD).
 

@@ -23,6 +23,7 @@ cover_pages: 1
 aliases: []
 draft: false
 body_sha256: "17c80f28027e1bd6e1e9cb3e9baf56b80f571c6ee1016bc9739a15626286194f"
+publish: true
 ---
 ## PLASMA ENHANCED CHEMICAL VAPOR DEPOSITION (PECVD)
 

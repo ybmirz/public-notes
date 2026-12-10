@@ -8,6 +8,7 @@ tags: [knno, sourcing, green, indonesia, suppliers, technical]
 aliases:
   - "../../../Areas/KNNO-Coffee/Technicals/Green-Bean-Sourcing--and--Timeline"
 archived: 2026-12-09
+publish: true
 ---
 
 # Technicals — Green Bean Sourcing & Timeline

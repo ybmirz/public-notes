@@ -801,6 +801,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
             **({"cover_pages": cover_pages} if pending else {}),
             "aliases": [],
             "draft": bool(pending or needs_meta),
+            "publish": True,
         }
         out = sec_dir / f"{safe_name(title)}.md"
         fmtxt = yaml.safe_dump(fm, sort_keys=False, allow_unicode=True, width=10000)
@@ -920,11 +921,11 @@ def refresh(content_root: Path) -> None:
                 nav.insert(0, f"[← {sdirs[si - 1].name[3:]}]({link(sdirs[si - 1] / 'index.md')})")
             if si + 1 < len(sdirs):
                 nav.append(f"[{sdirs[si + 1].name[3:]} →]({link(sdirs[si + 1] / 'index.md')})")
-            sstub = (f"---\ntitle: \"{sd.name[3:]}\"\ntags: [fi5131-classwork]\n---\n"
+            sstub = (f"---\ntitle: \"{sd.name[3:]}\"\ntags: [fi5131-classwork]\npublish: true\n---\n"
                      "<!-- hand-written section intro goes here -->\n")
             _replace_table(sd / "index.md", "### Artikel\n\n" + ("\n".join(sec) or "_(belum ada artikel)_")
                            + "\n\n" + " · ".join(nav), sstub)
-        stub = (f"---\ntitle: \"{cdir[3:]}\"\ntags: [fi5131-classwork]\n---\n"
+        stub = (f"---\ntitle: \"{cdir[3:]}\"\ntags: [fi5131-classwork]\npublish: true\n---\n"
                 "<!-- hand-written chapter intro goes here -->\n")
         _replace_table(cpath / "index.md", "\n".join(lines) or "_(belum ada artikel)_", stub)
     by: dict[tuple, list] = {}
@@ -936,7 +937,7 @@ def refresh(content_root: Path) -> None:
         links = "; ".join(f"[{cell(fm['title'])}]({link(p)})"
                           for p, fm in sorted(lst, key=lambda x: x[1]["title"]))
         rows.append(f"| {cell(name)} | {nimtxt(nim)} | {cell(prog)} | {links} |")
-    stub = "---\ntitle: \"Kontributor\"\ntags: [fi5131-classwork]\n---\n"
+    stub = "---\ntitle: \"Kontributor\"\ntags: [fi5131-classwork]\npublish: true\n---\n"
     _replace_table(root / "Kontributor.md", "\n".join(rows), stub)
 
 

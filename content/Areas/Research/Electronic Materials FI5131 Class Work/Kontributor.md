@@ -1,6 +1,7 @@
 ---
 title: "Kontributor"
 tags: [fi5131-classwork]
+publish: true
 ---
 
 <!-- classwork:table:start -->

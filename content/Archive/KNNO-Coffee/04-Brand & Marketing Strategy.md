@@ -8,6 +8,7 @@ tags: [knno, brand, marketing, content, social, design]
 aliases:
   - "../../Areas/KNNO-Coffee/04-Brand--and--Marketing-Strategy"
 archived: 2026-12-09
+publish: true
 ---
 
 # 04 — Brand & Marketing Strategy

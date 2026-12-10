@@ -1,6 +1,7 @@
 ---
 title: "Evaporasi Vakum"
 tags: [fi5131-classwork]
+publish: true
 ---
 Evaporasi vakum adalah cara PVD yang paling langsung: material sumber dipanaskan di ruang vakum tinggi sampai menguap, lalu uapnya bergerak lurus dan mengembun di substrat. Pemanasnya bisa berupa elemen resistif (evaporasi termal) atau berkas elektron (*e-beam*).
 

@@ -8,6 +8,7 @@ tags: [knno, kpi, ops, goals, cadence]
 aliases:
   - "../../../Areas/KNNO-Coffee/Technicals/Daily--and--Weekly-Goals"
 archived: 2026-12-09
+publish: true
 ---
 
 # Technicals — Daily & Weekly Goals

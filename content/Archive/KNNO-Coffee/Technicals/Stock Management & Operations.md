@@ -8,6 +8,7 @@ tags: [knno, stock, inventory, operations, cart, sop]
 aliases:
   - "../../../Areas/KNNO-Coffee/Technicals/Stock-Management--and--Operations"
 archived: 2026-12-09
+publish: true
 ---
 
 # Technicals — Stock Management & Operations

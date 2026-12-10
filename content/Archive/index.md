@@ -3,6 +3,7 @@ title: Archive
 description: Projects I've put down. Kept public as a record of what I tried and what I learned.
 tags:
   - archive
+publish: true
 ---
 
 > _things i've stopped working on, but don't want to pretend never happened._

@@ -21,6 +21,7 @@ conversion: docx-pandoc
 aliases: []
 draft: false
 body_sha256: "4f71bd9f65862d1f13345ffdb371db7be60ec441661f733ee00cba0039f3e632"
+publish: true
 ---
 **Physical Vapor Depotition (PVD)**
 

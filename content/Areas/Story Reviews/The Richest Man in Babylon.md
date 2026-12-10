@@ -1,3 +1,6 @@
+---
+publish: true
+---
 To start off, this book was just as good as I expected it to be, when I found it recommended on my instagram. The book mainly foretells old tales of the richest man in babylon, to which so a lot of people are better able gain an understanding of wealth.
 > one of my first interactions with li ann :D
 #### Initial

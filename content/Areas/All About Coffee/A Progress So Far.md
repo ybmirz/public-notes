@@ -1,3 +1,6 @@
+---
+publish: true
+---
 > _This started when I learned my distant uncle owned a small plantation in Indonesia_
 ## Background
 

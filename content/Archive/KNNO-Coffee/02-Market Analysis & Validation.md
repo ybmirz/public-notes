@@ -8,6 +8,7 @@ tags: [knno, market, validation, personas, research]
 aliases:
   - "../../Areas/KNNO-Coffee/02-Market-Analysis--and--Validation"
 archived: 2026-12-09
+publish: true
 ---
 
 # 02 — Market Analysis & Validation

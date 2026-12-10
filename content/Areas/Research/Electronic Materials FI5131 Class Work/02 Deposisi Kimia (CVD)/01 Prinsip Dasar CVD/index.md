@@ -1,6 +1,7 @@
 ---
 title: "Prinsip Dasar CVD"
 tags: [fi5131-classwork]
+publish: true
 ---
 Bagian ini adalah pintu masuk Bab 2. Pada CVD, gas prekursor dialirkan ke reaktor, bereaksi di dekat atau di permukaan substrat, dan hasil reaksinya yang padat tumbuh menjadi lapisan tipis.
 

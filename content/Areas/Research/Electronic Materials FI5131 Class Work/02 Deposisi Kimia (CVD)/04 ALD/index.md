@@ -1,6 +1,7 @@
 ---
 title: "ALD"
 tags: [fi5131-classwork]
+publish: true
 ---
 *Atomic layer deposition* (ALD) adalah varian CVD di mana prekursor dimasukkan bergantian dan dipisahkan oleh *purge*. Reaksi di permukaan berhenti sendiri (*self-limiting*), sehingga tebal lapisan bisa diatur per siklus sampai skala atom dan lapisannya merata pada permukaan yang rumit.
 

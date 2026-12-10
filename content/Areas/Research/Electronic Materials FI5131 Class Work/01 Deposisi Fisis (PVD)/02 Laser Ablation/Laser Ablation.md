@@ -22,6 +22,7 @@ cover_pages: 0
 aliases: []
 draft: false
 body_sha256: "aeef0f36ceec7b9d313a3ac5c77b2c1cbc452fde993ff7f034f168fc4ec88a38"
+publish: true
 ---
 ## LASER ABLATION
 

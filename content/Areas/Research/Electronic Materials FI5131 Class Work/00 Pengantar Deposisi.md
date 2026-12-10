@@ -3,6 +3,7 @@ title: "Pengantar: Apa itu Deposisi Lapisan Tipis?"
 description: "Pengantar buku kelas FI5131: apa itu lapisan tipis dan deposisi, tahapan umum penumbuhan lapisan, beda PVD dan CVD, dan peta metode di buku ini."
 tags:
   - fi5131-classwork
+publish: true
 ---
 
 Halaman ini adalah pengantar untuk seluruh buku. Bacalah lebih dulu, lalu lanjutkan ke [[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/index|Bab 1 · Deposisi Fisis (PVD)]] dan [[Areas/Research/Electronic Materials FI5131 Class Work/02 Deposisi Kimia (CVD)/index|Bab 2 · Deposisi Kimia (CVD)]].

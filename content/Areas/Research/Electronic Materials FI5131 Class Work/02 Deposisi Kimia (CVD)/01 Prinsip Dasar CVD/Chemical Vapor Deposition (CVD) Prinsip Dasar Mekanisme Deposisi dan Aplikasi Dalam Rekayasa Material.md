@@ -21,6 +21,7 @@ conversion: docx-pandoc
 aliases: []
 draft: false
 body_sha256: "43f0091be8bb5393fa3536d81e6b3f4235d64093b81e283700f3cc0c47e6ec46"
+publish: true
 ---
 Nama: Anak Agung Gde Suyoga Wiguna
 

@@ -5,6 +5,7 @@ tags:
   - fi5131-classwork
   - lab-interaktif
   - sputtering
+publish: true
 ---
 
 Lab ini menemani bagian [[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/01 Sputtering/index|Sputtering]]. Penjelasan lengkap dan penurunan rumusnya ada di artikel [[Sputtering - Dari Analogi Biliar Atomik hingga Persamaan Schrödinger|Sputtering: Dari Analogi Biliar Atomik hingga Persamaan Schrödinger]].

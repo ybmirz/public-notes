@@ -1,5 +1,6 @@
 ---
 tags:
+publish: true
 ---
 *An Energy Efficiency Platform* - it's been built with the idea of most EMS platforms out there just give out the data. Throughout my research and development of the application, we want to build a user-client focused implementation of our take on the ASHRAE standards into a scalable and implementable workflow of a Web Application.
 

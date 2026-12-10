@@ -1,6 +1,7 @@
 ---
 tags:
   - research-papers
+publish: true
 ---
 
 

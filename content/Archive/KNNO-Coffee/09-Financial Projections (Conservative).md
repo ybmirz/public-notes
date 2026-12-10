@@ -8,6 +8,7 @@ tags: [knno, financials, projections, unit-economics, capex, p&l]
 aliases:
   - "../../Areas/KNNO-Coffee/09-Financial-Projections-(Conservative)"
 archived: 2026-12-09
+publish: true
 ---
 
 # 09 — Financial Projections (Conservative)

@@ -5,6 +5,7 @@ tags:
   - fi5131-classwork
   - lab-interaktif
   - ald
+publish: true
 ---
 
 Lab ini menemani bagian [[Areas/Research/Electronic Materials FI5131 Class Work/02 Deposisi Kimia (CVD)/04 ALD/index|ALD]]. Slide aslinya ada di [[Atomic Layer Deposition (ALD)]].

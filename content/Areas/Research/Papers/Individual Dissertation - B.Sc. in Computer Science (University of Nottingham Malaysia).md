@@ -4,6 +4,7 @@ aliases:
 tags:
   - research-papers
 enableToc: utrue
+publish: true
 ---
 # **A Study on Hybrid Quantum-Classical Convolutional Neural Networks and its Quantum Image Encoding Methods for Image Classification**
 ### Abstract {#abstract}

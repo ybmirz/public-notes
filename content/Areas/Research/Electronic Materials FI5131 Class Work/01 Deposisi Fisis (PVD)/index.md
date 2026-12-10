@@ -1,6 +1,7 @@
 ---
 title: "Deposisi Fisis (PVD)"
 tags: [fi5131-classwork]
+publish: true
 ---
 Bab ini membahas **deposisi fisis** (*Physical Vapor Deposition*, PVD). Semua metodenya punya pola yang sama: material lapisan mula-mula berupa padatan (target atau sumber), diberi energi sampai atom-atomnya lepas menjadi uap, lalu atom-atom itu terbang melewati ruang vakum dan mengembun di substrat. Tidak ada reaksi kimia yang dibutuhkan untuk membentuk lapisannya. Yang membedakan tiap metode adalah **cara memberi energi** pada sumbernya: dipanaskan, ditembak ion, atau ditembak pulsa laser.
 

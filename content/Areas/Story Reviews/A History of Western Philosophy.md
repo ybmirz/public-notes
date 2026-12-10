@@ -4,6 +4,7 @@ description: "Mirza Hidayat's notes on Bertrand Russell's A History of Western P
 tags:
   - book-review
   - philosophy
+publish: true
 ---
 
 > _bertrand russell, 1945. a very long book that somehow reads like a conversation with an opinionated uncle._

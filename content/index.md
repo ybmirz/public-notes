@@ -2,6 +2,7 @@
 title: "miru's notes"
 description: "Mirza Hidayat's public notes: technical lead of IoTWatt at Saturn Pyro Sdn. Bhd., Magister Fisika (physics master's) student at ITB, quantum computing research, AI-assisted engineering, and coffee."
 aliases: ["Welcome!-🛰️"]
+publish: true
 ---
 > ***I exist.' In thousands of agonies -- I exist.*** - the brothers karamazov
 

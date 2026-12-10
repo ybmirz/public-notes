@@ -8,6 +8,7 @@ tags: [knno, product, menu, pricing, drinks]
 aliases:
   - "../../Areas/KNNO-Coffee/05-Product-Strategy--and--Menu"
 archived: 2026-12-09
+publish: true
 ---
 
 # 05 — Product Strategy & Menu

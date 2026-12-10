@@ -9,6 +9,7 @@ tags: [knno, coffee, business, index, moc]
 aliases:
   - "../../Areas/KNNO-Coffee/00-Index"
 archived: 2026-12-09
+publish: true
 ---
 
 # KNNO Coffee 珈 — Master Index

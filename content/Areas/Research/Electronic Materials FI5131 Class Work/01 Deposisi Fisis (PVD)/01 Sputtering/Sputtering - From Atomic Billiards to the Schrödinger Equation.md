@@ -27,6 +27,7 @@ aliases:
   - "../../../FI5131-Sputtering/Sputtering---From-Atomic-Billiards-to-the-Schrödinger-Equation"
 draft: false
 body_sha256: "af17114f454364147bd0ccda379972e0c9b2822a196552dc07d7544788b393a0"
+publish: true
 ---
 
 > _this started as an 8–10 minute group talk for FI5131 Material Elektronik. ten minutes was not enough, so here's the long version._

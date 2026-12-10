@@ -2,6 +2,7 @@
 tags:
   - util-notes
 draft: true
+publish: true
 ---
 
 ##### Research:

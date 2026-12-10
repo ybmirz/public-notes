@@ -1,3 +1,6 @@
+---
+publish: true
+---
 Been a hot minute.
 
 For the past few months, I've been getting to know more about the coffee scene here after moving back to Probolinggo and getting more acquainted with the place here. Actually, a full year has passed since I moved back.  The coffee scene here seems to be propelled by the network and relationship this city has with the roots of Robusta being brought and cultivated by the colonial dutch.

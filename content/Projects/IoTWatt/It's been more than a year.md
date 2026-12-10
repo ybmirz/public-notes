@@ -1,3 +1,6 @@
+---
+publish: true
+---
 > Started working in Saturn Pyro Sdn. Bhd. since my graduation period - as a software engineering team lead (product manager too), building a new IoT Energy Efficiency Management system; https://iotwatt.io
 
 This was my first ever production-heavy applicaiton to be built for real-world corporate clients and something glaring I noticed is my inability to work in a team. I can manage one, but I have been lacking in my ability to lead.

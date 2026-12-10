@@ -27,6 +27,7 @@ aliases:
   - "../../../FI5131-Sputtering/Sputtering---Dari-Analogi-Biliar-Atomik-hingga-Persamaan-Schrödinger"
 draft: false
 body_sha256: "4ef109e77d7c133977eb28da016fbf599c1d161656742b08bb10858aff48f016"
+publish: true
 ---
 
 > _awalnya ini presentasi kelompok 8–10 menit buat kelas FI5131 Material Elektronik. sepuluh menit ternyata nggak cukup, jadi ini versi panjangnya._

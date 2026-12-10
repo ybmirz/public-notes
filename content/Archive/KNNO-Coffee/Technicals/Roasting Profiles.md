@@ -8,6 +8,7 @@ tags: [knno, roasting, technical, profiles, co-ferment]
 aliases:
   - "../../../Areas/KNNO-Coffee/Technicals/Roasting-Profiles"
 archived: 2026-12-09
+publish: true
 ---
 
 # Technicals — Roasting Profiles

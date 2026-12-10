@@ -1,6 +1,7 @@
 ---
 title: "MOCVD"
 tags: [fi5131-classwork]
+publish: true
 ---
 *Metal-organic chemical vapor deposition* (MOCVD) memakai prekursor organologam, misalnya trimetilgalium, bersama gas hidrid. Metode ini menjadi andalan industri untuk menumbuhkan semikonduktor majemuk golongan III–V seperti GaN dan GaAs untuk LED, laser, dan sel surya.
 

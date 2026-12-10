@@ -2,6 +2,7 @@
 tags:
   - project
   - amou
+publish: true
 ---
 
 # AMOU — A Map of Us

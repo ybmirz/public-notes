@@ -5,6 +5,7 @@ tags:
   - book-review
   - dostoyevsky
   - literature
+publish: true
 ---
 
 > _dostoyevsky, 1877. short enough to read in one sitting, heavy enough to think about for weeks._

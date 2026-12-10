@@ -8,6 +8,7 @@ tags:
   - engineering-leadership
   - tooling
 series: Building IoTWatt
+publish: true
 ---
 
 > _follow-up to [[It's been more than a year]]. another year in, and the lessons changed shape._

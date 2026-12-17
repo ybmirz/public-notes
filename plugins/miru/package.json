@@ -73,6 +73,7 @@
     "name": "miru",
     "displayName": "miru's site components",
     "category": [
+      "transformer",
       "emitter",
       "component"
     ],
@@ -84,12 +85,13 @@
       "redirects": {}
     },
     "components": {
-      "BookNav": {
-        "displayName": "FI5131 book navigation",
+      "Miru": {
+        "displayName": "miru: chapter bar (FI5131) / now block (home)",
         "defaultPosition": "beforeBody",
         "defaultPriority": 25
       }
-    }
+    },
+    "defaultOrder": 90
   },
   "engines": {
     "node": ">=22",

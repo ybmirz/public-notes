@@ -384,3 +384,174 @@ article table tbody tr:nth-child(even) td {
     width: 0.5em;
   }
 }
+
+// h6's font slot loads IBM Plex Serif for the book (see quartz.config.yaml); headings keep mono.
+article h6 {
+  font-family: var(--oxo-mono);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FI5131 class-work book: a textbook skin, scoped to the book's folder.
+// Serif body, one accent per chapter, § section marks, a chapter bar for BookNav.
+// ─────────────────────────────────────────────────────────────────────────────
+$book: 'body[data-slug^="areas/research/electronic-materials-fi5131-class-work/"]';
+
+#{$book} {
+  --book-accent: var(--oxo-pink); // book root, Pengantar, Kontributor
+  --book-serif: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+}
+
+body[data-slug*="/01-deposisi-fisis-(pvd)"] {
+  --book-accent: var(--oxo-blue);
+}
+
+body[data-slug*="/02-deposisi-kimia-(cvd)"] {
+  --book-accent: var(--oxo-cyan);
+}
+
+body[data-slug*="/03-deposisi-elektrokimia-(ecd)"] {
+  --book-accent: var(--oxo-purple);
+}
+
+body[data-slug*="/04-lab-interaktif"] {
+  --book-accent: var(--oxo-green);
+}
+
+#{$book} {
+  // Course label above every title
+  .article-title::before {
+    content: "FI5131 · Material Elektronik";
+    display: block;
+    font-family: var(--oxo-mono);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--book-accent);
+    margin-bottom: 0.35rem;
+  }
+
+  .article-title {
+    border-bottom: 2px solid var(--book-accent);
+    padding-bottom: 0.4rem;
+  }
+
+  article {
+    font-family: var(--book-serif);
+    font-size: 1.04rem;
+    line-height: 1.75;
+    max-width: 70ch;
+
+    // § instead of terminal markers; small-caps feel in mono
+    h2::before,
+    h3::before,
+    h4::before {
+      content: "§";
+      color: var(--book-accent);
+    }
+
+    h3::before,
+    h4::before {
+      content: "§§";
+      opacity: 0.7;
+    }
+
+    h2 {
+      border-bottom: 1px dashed color-mix(in srgb, var(--book-accent) 45%, transparent);
+      padding-bottom: 0.2rem;
+    }
+
+    // Links: underlined in the chapter colour instead of chips
+    a.internal:not(.tag-link) {
+      background: none;
+      padding: 0;
+      color: var(--dark);
+      text-decoration: underline;
+      text-decoration-color: var(--book-accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.2em;
+
+      &:hover {
+        color: var(--book-accent);
+        background: none;
+      }
+    }
+
+    blockquote {
+      border-left-color: var(--book-accent);
+    }
+
+    // Figures use the full column; captions read like a textbook's
+    figure:not([data-rehype-pretty-code-figure]) img,
+    p > img {
+      border: 1px solid var(--lightgray);
+      border-radius: 4px;
+      background: #fff; // scanned figures are drawn on white
+      padding: 0.4rem;
+    }
+
+    figcaption {
+      font-family: var(--oxo-mono);
+      font-style: normal;
+      font-size: 0.8rem;
+      color: var(--gray);
+    }
+
+    table th {
+      color: var(--book-accent);
+    }
+
+    // Slide decks (pdf-slides): each slide as a card
+    details {
+      border: 1px dashed var(--lightgray);
+      border-radius: 4px;
+      padding: 0.3rem 0.8rem;
+      font-size: 0.92rem;
+    }
+  }
+
+  // Chapter bar (BookNav from plugins/miru)
+  .book-nav {
+    font-family: var(--oxo-mono);
+    font-size: 0.82rem;
+    background: var(--oxo-surface);
+    border: 1px solid var(--lightgray);
+    border-left: 4px solid var(--book-accent);
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+    margin: 0.8rem 0 1.2rem;
+
+    .book-crumb a {
+      color: var(--light);
+      background: var(--book-accent);
+      padding: 0.05rem 0.45rem;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .book-authors {
+      color: var(--dark);
+    }
+
+    .book-source {
+      color: var(--book-accent);
+
+      &::before {
+        content: "↓ ";
+      }
+    }
+
+    .book-prevnext {
+      border-top: 1px dashed var(--lightgray);
+
+      a {
+        color: var(--darkgray);
+        background: none;
+
+        &:hover {
+          color: var(--book-accent);
+        }
+      }
+    }
+  }
+}

@@ -51,6 +51,9 @@ configuration:
   fonts:
     fontOrigin: selfHosted
     interface: Atkinson Hyperlegible Mono
+    # h6 is never used as a heading here; this slot loads IBM Plex Serif for the FI5131
+    # book's body text (custom.scss sets h6 back to the header font).
+    h6: { name: IBM Plex Serif, weights: [400, 600], includeItalic: true }
 plugins:
   - source: "@quartz-community/created-modified-date"
     options:

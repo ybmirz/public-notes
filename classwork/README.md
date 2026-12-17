@@ -9,6 +9,8 @@ Kontributor.md                generated table name | NIM | program | articles (b
 01 Deposisi Fisis (PVD)/      chapter pvd;  index.md = hand intro + generated section list
   01 Sputtering/              section: index.md (hand intro + generated article list and prev/up/next nav), <Title>.md, attachments/<slug>-fig-NN.png, original/<file>
 02 Deposisi Kimia (CVD)/      chapter cvd
+03 Deposisi Elektrokimia (ECD)/ chapter ecd (electrodeposition, liquid phase)
+04 Lab Interaktif/            hand-written interactive pages (not class work)
 _unsorted/                    only for drafts whose topic is not known yet (never published)
 ```
 Frontmatter: title, description, authors[{name,nim,program}], course, lecturer, year, lang, chapter, section, order, tags, source_file, source_sha256, body_sha256, conversion (`docx-pandoc` | `pdf-pending` | `pdf-reviewed` | `authored`), cover_pages (pdf), aliases, draft. The body is only the author's text; author/NIM/download link are rendered from frontmatter by a Quartz component.

@@ -736,7 +736,7 @@ def ingest_file(src: Path, meta: dict, content_root: Path, manifest: Path,
                 chapter, section = r["chapter"], r["section"]
                 topic = topic or r["topic"]
         if chapter and chapter not in C.CHAPTERS:
-            raise IngestError(f"{src.name}: chapter must be pvd or cvd, got {chapter!r}")
+            raise IngestError(f"{src.name}: chapter must be pvd, cvd or ecd, got {chapter!r}")
         needs_meta = not (chapter and section)
 
         # resubmission: same NIM + same title -> replace in place
@@ -849,7 +849,7 @@ def place(article: Path, content_root: Path) -> Path:
     _, fm, _ = read_article(article)
     chapter, section = fm.get("chapter"), fm.get("section")
     if chapter not in C.CHAPTERS or not section:
-        raise IngestError("set chapter (pvd|cvd) and section in the frontmatter first")
+        raise IngestError("set chapter (pvd|cvd|ecd) and section in the frontmatter first")
     root = C.article_root(content_root)
     dest = find_section_dir(root / C.CHAPTERS[chapter], section)
     dest.mkdir(parents=True, exist_ok=True)
@@ -989,6 +989,8 @@ def main(argv=None) -> int:
                 jd = (s.get("jenis_deposisi") or "").lower()
                 if jd.startswith("fis"):
                     m["chapter"] = "pvd"
+                elif jd.startswith("elektro") or jd.startswith("electro"):
+                    m["chapter"] = "ecd"
                 elif jd.startswith("kim"):
                     m["chapter"] = "cvd"
                 m = {k: v for k, v in m.items() if v}

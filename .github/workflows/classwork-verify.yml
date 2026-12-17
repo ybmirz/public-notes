@@ -2,7 +2,7 @@ name: Verify class-work content
 
 on:
   pull_request:
-    branches: [v4]
+    branches: ["**"]
     paths:
       - "classwork/**"
       - "content/Areas/Research/Electronic Materials FI5131 Class Work/**"

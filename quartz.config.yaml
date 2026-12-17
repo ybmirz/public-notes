@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
+# notes.mirzahiday.at: only the changes from quartz.config.default.yaml.
+extends: default
+configuration:
+  pageTitle: "📖 miru's notes"
+  pageTitleSuffix: " · Mirza Hidayat"
+  analytics:
+    provider: plausible
+    host: https://anal.mirzahiday.at
+  locale: en-US
+  baseUrl: notes.mirzahiday.at
+  ignorePatterns:
+    - private
+    - templates
+    - "**/Templates"
+    - "**/Template, *"
+    - .obsidian
+  defaultDateType: created
+  theme:
+    fontOrigin: googleFonts
+    cdnCaching: true
+    typography:
+      header: IBM Plex Sans
+      body: IBM Plex Sans
+      code: IBM Plex Mono
+    colors:
+      lightMode:
+        light: "#ffffff"
+        lightgray: "#e0e0e0"
+        gray: "#8d8d8d"
+        darkgray: "#393939"
+        dark: "#161616"
+        secondary: "#0f62fe"
+        tertiary: "#ee5396"
+        highlight: rgba(15, 98, 254, 0.08)
+        textHighlight: "#ff7eb655"
+      darkMode:
+        light: "#161616"
+        lightgray: "#262626"
+        gray: "#525252"
+        darkgray: "#dde1e6"
+        dark: "#f2f4f8"
+        secondary: "#78a9ff"
+        tertiary: "#3ddbd9"
+        highlight: rgba(120, 169, 255, 0.12)
+        textHighlight: "#ee539655"
+plugins:
+  - source: "@quartz-community/created-modified-date"
+    options:
+      defaultDateType: created
+      priority:
+        - frontmatter
+        - filesystem
+  - source: "@quartz-community/obsidian-flavored-markdown"
+    options:
+      enableInHtmlEmbed: false
+      # no note uses a Mermaid diagram
+      mermaid: false
+  # Only pages with `publish: true` go on the site (the vault holds private notes too).
+  - source: "@quartz-community/explicit-publish"
+    enabled: true
+  - source: "@quartz-community/tag-list"
+    enabled: true
+  - source: "@quartz-community/note-properties"
+    enabled: false
+  - source: "@quartz-community/short-permalinks"
+    enabled: false
+  - source: "@quartz-community/og-image"
+    enabled: false
+  - source: "@quartz-community/encrypted-pages"
+    enabled: false
+  - source: "@quartz-community/bases-page"
+    enabled: false
+  - source: "@quartz-community/canvas-page"
+    enabled: false
+  - source: "@quartz-community/footer"
+    options:
+      links:
+        GitHub: https://github.com/ybmirz
+  # Site plugin (plugins/miru): FI5131 book navigation + redirects for URLs Quartz 5 moved
+  - source: ./plugins/miru
+    enabled: true
+    options:
+      redirects:
+        # folder notes (Folder/Folder.md) are the folder page in Quartz 5
+        Archive/KNNO/KNNO: archive/knno/
+        # KNNO's old alias (Projects/KNNO), which Quartz 5 resolves outside the site
+        Projects/KNNO/index: archive/knno/
+        Projects/The-Intelligence-System/The-Intelligence-System: projects/the-intelligence-system/
+        Projects/The-Learning-Space/The-Learning-Space: projects/the-learning-space/
+        # quotes are dropped from slugs in Quartz 5
+        Projects/A-"portfolio": projects/a-portfolio
+    layout:
+      position: beforeBody
+      priority: 25

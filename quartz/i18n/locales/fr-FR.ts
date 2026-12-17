@@ -29,6 +29,9 @@ export default {
       lightMode: "Mode clair",
       darkMode: "Mode sombre",
     },
+    readerMode: {
+      title: "Mode lecture",
+    },
     explorer: {
       title: "Explorateur",
     },
@@ -36,7 +39,7 @@ export default {
       createdWith: "Créé avec",
     },
     graph: {
-      title: "Vue Graphique",
+      title: "Vue graphique",
     },
     recentNotes: {
       title: "Notes Récentes",
@@ -51,7 +54,7 @@ export default {
       searchBarPlaceholder: "Rechercher quelque chose",
     },
     tableOfContents: {
-      title: "Table des Matières",
+      title: "Table des matières",
     },
     contentMeta: {
       readingTime: ({ minutes }) => `${minutes} min de lecture`,

@@ -75,7 +75,7 @@ export function buildJsonLd(
       { "@type": "ProfilePage", "@id": canonicalUrl, url: canonicalUrl, name: title, mainEntity: { "@id": PERSON_ID }, isPartOf: { "@id": `${SITE}/#website` } },
       PERSON,
     ]
-  } else if (slug.endsWith("/index") || slug.startsWith("tags/")) {
+  } else if (slug.endsWith("/index") || slug.toLowerCase().startsWith("tags/")) {
     graph = [{ "@type": "CollectionPage", "@id": canonicalUrl, url: canonicalUrl, name: title, description, isPartOf: { "@id": `${SITE}/#website` } }]
   } else {
     // Class-work articles carry their own authors (name + NIM); everything else is Mirza's.
@@ -85,7 +85,7 @@ export function buildJsonLd(
         : [{ "@id": PERSON_ID }]
     graph = [
       {
-        "@type": slug.startsWith("Writing/") ? "BlogPosting" : "Article",
+        "@type": slug.toLowerCase().startsWith("writing/") ? "BlogPosting" : "Article",
         "@id": canonicalUrl,
         url: canonicalUrl,
         mainEntityOfPage: canonicalUrl,

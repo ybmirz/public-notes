@@ -1,81 +1,19 @@
 import { i18n } from "../i18n"
-import { FullSlug, joinSegments, pathToRoot, simplifySlug } from "../util/path"
-import { PERSON, buildJsonLd } from "../util/seo"
+import { FullSlug, getFileExtension, joinSegments, pathToRoot, simplifySlug } from "../util/path"
 import { CSSResourceToStyleElement, JSResourceToScriptElement } from "../util/resources"
-import { googleFontHref } from "../util/theme"
+import { googleFontHref, googleFontSubsetHref } from "../util/theme"
 import { QuartzComponent, QuartzComponentConstructor, QuartzComponentProps } from "./types"
-import satori, { SatoriOptions } from "satori"
-import fs from "fs"
-import sharp from "sharp"
-import { ImageOptions, SocialImageOptions, getSatoriFont, defaultImage } from "../util/og"
 import { unescapeHTML } from "../util/escape"
-
-/**
- * Generates social image (OG/twitter standard) and saves it as `.webp` inside the public folder
- * @param opts options for generating image
- */
-async function generateSocialImage(
-  { cfg, description, fileName, fontsPromise, title, fileData }: ImageOptions,
-  userOpts: SocialImageOptions,
-  imageDir: string,
-) {
-  const fonts = await fontsPromise
-  const { width, height } = userOpts
-
-  // JSX that will be used to generate satori svg
-  const imageComponent = userOpts.imageStructure(cfg, userOpts, title, description, fonts, fileData)
-
-  const svg = await satori(imageComponent, { width, height, fonts })
-
-  // Convert svg directly to webp (with additional compression)
-  const compressed = await sharp(Buffer.from(svg)).webp({ quality: 40 }).toBuffer()
-
-  // Write to file system
-  const filePath = joinSegments(imageDir, `${fileName}.${extension}`)
-  fs.writeFileSync(filePath, compressed)
-}
-
-const extension = "webp"
-
-const defaultOptions: SocialImageOptions = {
-  colorScheme: "lightMode",
-  width: 1200,
-  height: 630,
-  imageStructure: defaultImage,
-  excludeRoot: false,
-}
+import { realDate } from "../util/dates"
+import { PERSON, buildJsonLd } from "../util/seo"
 
 export default (() => {
-  let fontsPromise: Promise<SatoriOptions["fonts"]>
-
-  let fullOptions: SocialImageOptions
   const Head: QuartzComponent = ({
     cfg,
     fileData,
     externalResources,
     ctx,
   }: QuartzComponentProps) => {
-    // Initialize options if not set
-    if (!fullOptions) {
-      if (typeof cfg.generateSocialImages !== "boolean") {
-        fullOptions = { ...defaultOptions, ...cfg.generateSocialImages }
-      } else {
-        fullOptions = defaultOptions
-      }
-    }
-
-    // Memoize google fonts
-    if (!fontsPromise && cfg.generateSocialImages) {
-      fontsPromise = getSatoriFont(cfg.theme.typography.header, cfg.theme.typography.body)
-    }
-
-    const slug = fileData.filePath
-    // since "/" is not a valid character in file names, replace with "-"
-    const fileName = slug?.replaceAll("/", "-")
-
-    // Get file description (priority: frontmatter > fileData > default)
-    const fdDescription =
-      fileData.description?.trim() ?? i18n(cfg.locale).propertyDefaults.description
     // Class-work articles carry their own `authors`; credit them in the title instead of the site owner.
     const fmAuthors = fileData.frontmatter?.authors as unknown
     const authorNames = Array.isArray(fmAuthors)
@@ -85,139 +23,124 @@ export default (() => {
       authorNames.length > 0 ? ` · ${authorNames.join(", ")}` : (cfg.pageTitleSuffix ?? "")
     const title =
       (fileData.frontmatter?.title ?? i18n(cfg.locale).propertyDefaults.title) + titleSuffix
-    let description = ""
-    if (fdDescription) {
-      description = unescapeHTML(fdDescription)
-    }
+    const description =
+      fileData.frontmatter?.socialDescription ??
+      fileData.frontmatter?.description ??
+      unescapeHTML(fileData.description?.trim() ?? i18n(cfg.locale).propertyDefaults.description)
 
-    if (fileData.frontmatter?.socialDescription) {
-      description = fileData.frontmatter?.socialDescription as string
-    } else if (fileData.frontmatter?.description) {
-      description = fileData.frontmatter?.description
-    }
-
-    const fileDir = joinSegments(ctx.argv.output, "static", "social-images")
-    if (cfg.generateSocialImages) {
-      // Generate folders for social images (if they dont exist yet)
-      if (!fs.existsSync(fileDir)) {
-        fs.mkdirSync(fileDir, { recursive: true })
-      }
-
-      if (fileName) {
-        // Generate social image (happens async)
-        generateSocialImage(
-          {
-            title,
-            description,
-            fileName,
-            fileDir,
-            fileExt: extension,
-            fontsPromise,
-            cfg,
-            fileData,
-          },
-          fullOptions,
-          fileDir,
-        )
-      }
-    }
-
-    const { css, js } = externalResources
+    const { css, js, additionalHead } = externalResources
 
     const url = new URL(`https://${cfg.baseUrl ?? "example.com"}`)
     const path = url.pathname as FullSlug
     const baseDir = fileData.slug === "404" ? path : pathToRoot(fileData.slug!)
-
     const iconPath = joinSegments(baseDir, "static/icon.png")
 
-    const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
-    // "static/social-images/slug-filename.md.webp"
-    const ogImageGeneratedPath = `https://${cfg.baseUrl}/${fileDir.replace(
-      `${ctx.argv.output}/`,
-      "",
-    )}/${fileName}.${extension}`
-
-    // Use default og image if filePath doesnt exist (for autogenerated paths with no .md file)
-    const useDefaultOgImage = fileName === undefined || !cfg.generateSocialImages
-
-    // Path to og/social image (priority: frontmatter > generated image (if enabled) > default image)
-    let ogImagePath = useDefaultOgImage ? ogImageDefaultPath : ogImageGeneratedPath
-
-    // TODO: could be improved to support external images in the future
-    // Aliases for image and cover handled in `frontmatter.ts`
-    const frontmatterImgUrl = fileData.frontmatter?.socialImage
-
-    // Override with default og image if config option is set
-    if (fileData.slug === "index") {
-      ogImagePath = ogImageDefaultPath
-    }
-
-    // Override with frontmatter url if existing
-    if (frontmatterImgUrl) {
-      ogImagePath = `https://${cfg.baseUrl}/static/${frontmatterImgUrl}`
-    }
-
-    // Canonical URL of the current page, built exactly like the sitemap's <loc>
-    // (contentIndex.ts), so Google gets one address per page. The old
-    // joinSegments(url.toString(), slug) collapsed "https://" to "https:/".
+    // The page's public URL, as the sitemap lists it: `folder/` for `folder/index`,
+    // no `index` for the home page, encoded.
     const isNotFound = fileData.slug === "404"
-    const canonicalUrl = isNotFound
+    const pageUrl = isNotFound
       ? url.toString()
-      : `https://${joinSegments(cfg.baseUrl ?? "example.com", encodeURI(simplifySlug(fileData.slug!)))}`
-    const socialUrl = canonicalUrl
-    const jsonLd = buildJsonLd(fileData, canonicalUrl, title, description, cfg.pageTitle)
+      : joinSegments(url.toString(), encodeURI(simplifySlug(fileData.slug!)))
+    // Notes (not the home page, folder or tag pages) are articles.
+    const isArticle =
+      !isNotFound &&
+      fileData.relativePath !== undefined &&
+      fileData.slug !== "index" &&
+      !fileData.slug!.endsWith("/index") &&
+      !fileData.slug!.startsWith("tags/")
+    // Real dates only: a date no source gave is the build time (see util/dates), and an
+    // invalid `published:` gives none.
+    const published = isArticle ? realDate(fileData, "published")?.toISOString() : undefined
+    const modified = isArticle ? realDate(fileData, "modified")?.toISOString() : undefined
+
+    const usesCustomOgImage = ctx.cfg.plugins.emitters.some((e) => e.name === "CustomOgImages")
+    // the Fonts plugin (configuration.fonts, on by default) loads the fonts itself
+    const fontsPluginOn = ctx.cfg.plugins.emitters.some((e) => e.name === "Fonts")
+    const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
+
+    const coreStylesheet = css[0]?.content
+    const coreScript = js.find(
+      (r) => r.loadTime === "beforeDOMReady" && r.contentType === "external",
+    )
 
     return (
       <head>
         <title>{title}</title>
         <meta charSet="utf-8" />
-        {cfg.theme.cdnCaching && cfg.theme.fontOrigin === "googleFonts" && (
+        {coreStylesheet && <link rel="preload" href={coreStylesheet} as="style" />}
+        {coreScript && coreScript.contentType === "external" && (
+          <link rel="preload" href={coreScript.src} as="script" />
+        )}
+        {cfg.theme.cdnCaching && cfg.theme.fontOrigin === "googleFonts" && !fontsPluginOn && (
           <>
             <link rel="preconnect" href="https://fonts.googleapis.com" />
-            <link rel="preconnect" href="https://fonts.gstatic.com" />
+            {/* Font files are fetched with CORS, so only a CORS connection is reused. */}
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
             <link rel="stylesheet" href={googleFontHref(cfg.theme)} />
+            {cfg.theme.typography.title && (
+              <link rel="stylesheet" href={googleFontSubsetHref(cfg.theme, cfg.pageTitle)} />
+            )}
           </>
         )}
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        {/* OG/Twitter meta tags */}
-        <meta name="og:site_name" content={cfg.pageTitle}></meta>
+
+        <meta property="og:site_name" content={cfg.pageTitle} />
         <meta property="og:title" content={title} />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content={isArticle ? "article" : "website"} />
+        {published && <meta property="article:published_time" content={published} />}
+        {modified && <meta property="article:modified_time" content={modified} />}
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         <meta property="og:description" content={description} />
-        <meta property="og:image:type" content={`image/${extension}`} />
         <meta property="og:image:alt" content={description} />
-        {/* Dont set width and height if unknown (when using custom frontmatter image) */}
-        {!frontmatterImgUrl && (
+
+        {!usesCustomOgImage && (
           <>
-            <meta property="og:image:width" content={fullOptions.width.toString()} />
-            <meta property="og:image:height" content={fullOptions.height.toString()} />
+            <meta property="og:image" content={ogImageDefaultPath} />
+            <meta property="og:image:url" content={ogImageDefaultPath} />
+            <meta name="twitter:image" content={ogImageDefaultPath} />
+            <meta
+              property="og:image:type"
+              content={`image/${getFileExtension(ogImageDefaultPath) ?? "png"}`}
+            />
           </>
         )}
-        <meta property="og:image:url" content={ogImagePath} />
+
         {cfg.baseUrl && (
           <>
-            <meta name="twitter:image" content={ogImagePath} />
-            <meta property="og:image" content={ogImagePath} />
             <meta property="twitter:domain" content={cfg.baseUrl}></meta>
-            <meta property="og:url" content={socialUrl}></meta>
-            <meta property="twitter:url" content={socialUrl}></meta>
-            {!isNotFound && <link rel="canonical" href={canonicalUrl} />}
+            <meta property="og:url" content={pageUrl}></meta>
+            <meta property="twitter:url" content={pageUrl}></meta>
+            {!isNotFound && <link rel="canonical" href={pageUrl} />}
           </>
         )}
+
         <link rel="icon" href={iconPath} />
         <meta name="description" content={description} />
-        <meta name="author" content={authorNames.length > 0 ? authorNames.join(", ") : PERSON.name} />
+        <meta
+          name="author"
+          content={authorNames.length > 0 ? authorNames.join(", ") : PERSON.name}
+        />
         <meta name="generator" content="Quartz" />
-        {jsonLd && (
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-        )}
+        {(() => {
+          const jsonLd = buildJsonLd(fileData, pageUrl, title, description, cfg.pageTitle)
+          return jsonLd ? (
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+          ) : null
+        })()}
+
         {css.map((resource) => CSSResourceToStyleElement(resource, true))}
         {js
           .filter((resource) => resource.loadTime === "beforeDOMReady")
           .map((res) => JSResourceToScriptElement(res, true))}
+        {additionalHead.map((resource) => {
+          if (typeof resource === "function") {
+            return resource(fileData)
+          } else {
+            return resource
+          }
+        })}
       </head>
     )
   }

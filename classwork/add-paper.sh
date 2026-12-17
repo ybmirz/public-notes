@@ -100,6 +100,7 @@ fi
 "$PY" -I classwork/verify.py --base "$BASE"
 git add -A -- "$BOOK" classwork/manifest.csv
 git diff --cached --name-only "$BASE" | "$PY" -I classwork/changed_paths_ok.py
+npx quartz plugin install >/dev/null
 npx quartz build >/dev/null
 if grep -rlq 'class="katex-error"' public; then die "KaTeX errors in the build (grep -rl katex-error public)"; fi
 echo "build ok. Preview: (cd public && python -m http.server 8080), then open the article."

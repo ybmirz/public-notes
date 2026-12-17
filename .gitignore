@@ -14,3 +14,6 @@ classwork/.venv/
 __pycache__/
 classwork/.review/
 classwork/inbox/
+.quartz/
+quartz/cli/tui/dist/
+.turbo/

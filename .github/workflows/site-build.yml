@@ -1,0 +1,31 @@
+name: Build site (PR check)
+
+on:
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify class-work content (hash + fidelity)
+        run: |
+          pip install -r classwork/requirements.txt
+          sudo apt-get install -y poppler-utils
+          python classwork/verify.py
+      - name: Install Quartz plugins
+        run: npx quartz plugin install
+      - name: Build
+        run: npx quartz build
+      - name: No KaTeX errors
+        run: "! grep -rl 'class=\"katex-error\"' public"

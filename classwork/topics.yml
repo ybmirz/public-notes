@@ -12,5 +12,6 @@ rules:
   - {chapter: cvd, section: ALD,                topic: ald,               keywords: [atomic layer deposition, ald]}
   - {chapter: cvd, section: MOCVD,              topic: mocvd,             keywords: [mocvd, metal organic chemical vapor deposition, metalorganic]}
   - {chapter: cvd, section: Thermal CVD,        topic: thermal-cvd,       keywords: [thermal cvd, lpcvd, apcvd]}
+  - {chapter: ecd, section: Elektrodeposisi,    topic: elektrodeposisi,   keywords: [electrochemical deposition, elektrodeposisi, electrodeposition, deposisi elektrokimia, electroplating, elektroplating]}
   # generic CVD last, so MOCVD/PECVD/ALD titles that spell out "chemical vapor deposition" match their own rule first
   - {chapter: cvd, section: Prinsip Dasar CVD,  topic: cvd,               keywords: [chemical vapor deposition, chemical vapour deposition, cvd]}

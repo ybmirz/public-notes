@@ -5,6 +5,8 @@ tags:
   - fi5131-classwork
   - lab-interaktif
   - ald
+aliases:
+  - "../../../../Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/02-Lab-ALD"
 publish: true
 ---
 

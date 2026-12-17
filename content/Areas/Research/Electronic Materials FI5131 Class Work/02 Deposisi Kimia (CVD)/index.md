@@ -16,7 +16,7 @@ Setiap bagian juga punya halaman sendiri yang menjelaskan topiknya dan mendaftar
 3. **MOCVD**: prekursornya berupa senyawa organologam, dipakai terutama untuk semikonduktor majemuk golongan III–V. [[MOCVD (Metal-organic chemical vapor deposition)]] (Muhammad Ilham Gusti Yuliantoro) menguraikan delapan tahap mekanismenya, dari suplai uap prekursor sampai pembuangan gas sisa, beserta contoh hasil, sifat, dan aplikasinya.
 4. **ALD**: prekursor dimasukkan bergantian, dipisahkan oleh *purge*, dan reaksinya berhenti sendiri (*self-limiting*), sehingga tebal lapisan diatur per siklus sampai skala atom. [[Atomic Layer Deposition (ALD)]] (Romulda Hesti Ano) berbentuk slide presentasi: definisi dan karakteristik, mekanisme satu siklus, aplikasi, dan contoh material.
 
-Sebelum bab ini, baca [[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/index|Bab 1 · Deposisi Fisis (PVD)]] untuk pembanding.
+Sebelum bab ini, baca [[Areas/Research/Electronic Materials FI5131 Class Work/01 Deposisi Fisis (PVD)/index|Bab 1 · Deposisi Fisis (PVD)]] untuk pembanding. Sesudahnya, lanjut ke [[Areas/Research/Electronic Materials FI5131 Class Work/03 Deposisi Elektrokimia (ECD)/index|Bab 3 · Deposisi Elektrokimia (ECD)]], yang juga memakai reaksi kimia tetapi dari larutan.
 
 ### Daftar bagian
 

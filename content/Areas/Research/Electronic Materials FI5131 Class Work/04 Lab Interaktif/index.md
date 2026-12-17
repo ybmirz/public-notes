@@ -4,6 +4,8 @@ description: "Visualisasi interaktif untuk tiap topik di buku FI5131: geser para
 tags:
   - fi5131-classwork
   - lab-interaktif
+aliases:
+  - "../../../../Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/index"
 publish: true
 ---
 
@@ -13,8 +15,8 @@ Halaman-halaman ini ditulis oleh Mirza untuk membantu belajar, **bukan bagian da
 
 ### Daftar lab
 
-- [[Areas/Research/Electronic Materials FI5131 Class Work/03 Lab Interaktif/01 Lab Sputtering|Lab Sputtering]]: tumbukan ion–atom dan faktor γ, kurva *sputter yield* Y(E), dan lintasan elektron di magnetron.
-- [[Areas/Research/Electronic Materials FI5131 Class Work/03 Lab Interaktif/02 Lab ALD|Lab ALD]]: animasi satu siklus TMA/H₂O, kurva saturasi *self-limiting*, dan lapisan konformal di dalam parit.
+- [[Areas/Research/Electronic Materials FI5131 Class Work/04 Lab Interaktif/01 Lab Sputtering|Lab Sputtering]]: tumbukan ion–atom dan faktor γ, kurva *sputter yield* Y(E), dan lintasan elektron di magnetron.
+- [[Areas/Research/Electronic Materials FI5131 Class Work/04 Lab Interaktif/02 Lab ALD|Lab ALD]]: animasi satu siklus TMA/H₂O, kurva saturasi *self-limiting*, dan lapisan konformal di dalam parit.
 
 Lab untuk topik lain menyusul.
 

@@ -9,7 +9,7 @@
 > |---|---|---|---|---|---|
 >
 > **Steps**
-> 1. `classwork/.venv/bin/python classwork/ingest.py <file> [--nim .. --name ..]` (or `--inbox classwork/inbox/`). Exit code 3 means no topic matched: set `chapter` (pvd|cvd), `section` and `topic` tag in the frontmatter only, then `ingest.py place <article.md>`.
+> 1. `classwork/.venv/bin/python classwork/ingest.py <file> [--nim .. --name ..]` (or `--inbox classwork/inbox/`). Exit code 3 means no topic matched: set `chapter` (pvd|cvd|ecd), `section` and `topic` tag in the frontmatter only, then `ingest.py place <article.md>`.
 > 2. DOCX is converted and sealed automatically. For a PDF, replace every `EQ-PLACEHOLDER` block with LaTeX (`$$...$$`, `\tag{n}` for equation numbers), checking each against its page image in `classwork/.review/<slug>/page-NN.png` (batches of ~5 pages per subagent). Then `ingest.py seal <article.md>`.
 > 3. Update `classwork/manifest.csv` if a field was filled by hand; run `ingest.py refresh`.
 > 4. Run `classwork/.venv/bin/python classwork/verify.py` and a local `npx quartz build`; show screenshots of each article next to its first page; open a PR into `v4`. Do not merge until told (auto-merge only if `changed_paths_ok.py` passes).

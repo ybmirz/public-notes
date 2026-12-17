@@ -7,7 +7,7 @@ publish: true
 
 Tugas di bagian ini berbentuk slide presentasi; setiap slide ditampilkan sebagai gambar dengan teksnya di bawahnya.
 
-**Coba lab interaktifnya:** [[Areas/Research/Electronic Materials FI5131 Class Work/03 Lab Interaktif/02 Lab ALD|Lab ALD]].
+**Coba lab interaktifnya:** [[Areas/Research/Electronic Materials FI5131 Class Work/04 Lab Interaktif/02 Lab ALD|Lab ALD]].
 
 <!-- classwork:table:start -->
 ### Artikel

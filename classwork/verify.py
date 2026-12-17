@@ -44,7 +44,7 @@ CTX = 6
 GUIDE_PAGES = {"00 Pengantar Deposisi.md"}
 # Interactive lab pages written by Mirza (not class articles). They are not hash-locked, but a
 # page there must not look like an article, so an article can never hide in this folder.
-LAB_DIR = "03 Lab Interaktif"
+LAB_DIR = "04 Lab Interaktif"
 ARTICLE_KEYS = ("conversion", "authors", "body_sha256", "source_file", "source_sha256")
 
 
@@ -211,7 +211,7 @@ def check(path: Path, root: Path, base: str | None = None) -> tuple[bool, str]:
         ch = fm.get("chapter")
         if conv != "authored" or ch:
             if ch not in C.CHAPTERS or not fm.get("section"):
-                errs.append("chapter (pvd|cvd) and section are required")
+                errs.append("chapter (pvd|cvd|ecd) and section are required")
             elif len(rel) != 3 or rel[0] != C.CHAPTERS[ch]:
                 errs.append(f"path {'/'.join(rel)} does not match chapter {ch}")
     sealed = fm.get("body_sha256")

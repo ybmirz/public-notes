@@ -7,7 +7,7 @@ Pada *sputtering*, atom dilepas dari target padat karena ditumbuk ion argon yang
 
 Artikel di bagian ini tersedia dalam bahasa Indonesia dan Inggris dengan isi yang sama. Bagian I memberi gambaran intuitif tanpa rumus; Bagian II menurunkan fisikanya langkah demi langkah.
 
-**Coba lab interaktifnya:** [[Areas/Research/Electronic Materials FI5131 Class Work/03 Lab Interaktif/01 Lab Sputtering|Lab Sputtering]].
+**Coba lab interaktifnya:** [[Areas/Research/Electronic Materials FI5131 Class Work/04 Lab Interaktif/01 Lab Sputtering|Lab Sputtering]].
 
 <!-- classwork:table:start -->
 ### Artikel

@@ -6,6 +6,7 @@ import { FilePath, FullSlug, resolveRelative, slugifyFilePath } from "../util/pa
 const CHAPTERS: Record<string, { order: number; label: string }> = {
   pvd: { order: 1, label: "Bab 1 · Deposisi Fisis" },
   cvd: { order: 2, label: "Bab 2 · Deposisi Kimia" },
+  ecd: { order: 3, label: "Bab 3 · Deposisi Elektrokimia" },
 }
 const NO_NIM = new Set(["", "TBD", "00000000"])
 

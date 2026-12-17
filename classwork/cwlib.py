@@ -20,7 +20,8 @@ LECTURER = "Prof. Dr. Eng. Mikrajuddin Abdullah, M.Si."
 
 TABLE_START = "<!-- classwork:table:start -->"
 TABLE_END = "<!-- classwork:table:end -->"
-CHAPTERS = {"pvd": "01 Deposisi Fisis (PVD)", "cvd": "02 Deposisi Kimia (CVD)"}
+CHAPTERS = {"pvd": "01 Deposisi Fisis (PVD)", "cvd": "02 Deposisi Kimia (CVD)",
+            "ecd": "03 Deposisi Elektrokimia (ECD)"}
 UNSORTED = "_unsorted"
 NEEDS_METADATA = 3
 PLACEHOLDER = "EQ-PLACEHOLDER"

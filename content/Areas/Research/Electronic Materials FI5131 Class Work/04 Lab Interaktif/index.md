@@ -5,7 +5,9 @@ tags:
   - fi5131-classwork
   - lab-interaktif
 aliases:
-  - "../../../../Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/index"
+  # old URLs from before the folder became 04 (root-relative: no leading ./ or ../)
+  - "Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/index"
+  - "areas/research/electronic-materials-fi5131-class-work/03-lab-interaktif/index"
 publish: true
 ---
 

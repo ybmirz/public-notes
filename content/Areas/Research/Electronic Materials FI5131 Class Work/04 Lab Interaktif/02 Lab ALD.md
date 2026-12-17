@@ -6,7 +6,9 @@ tags:
   - lab-interaktif
   - ald
 aliases:
-  - "../../../../Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/02-Lab-ALD"
+  # old URLs from before the folder became 04 (root-relative: no leading ./ or ../)
+  - "Areas/Research/Electronic-Materials-FI5131-Class-Work/03-Lab-Interaktif/02-Lab-ALD"
+  - "areas/research/electronic-materials-fi5131-class-work/03-lab-interaktif/02-lab-ald"
 publish: true
 ---
 

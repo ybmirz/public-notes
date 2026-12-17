@@ -1,25 +1,55 @@
 import sourceMapSupport from "source-map-support"
 sourceMapSupport.install(options)
-import cfg from "../quartz.config"
-import { Argv, BuildCtx } from "./util/ctx"
-import { FilePath, FullSlug } from "./util/path"
-import { createFileParser, createProcessor } from "./processors/parse"
+import cfg from "../quartz"
+import { BuildCtx, WorkerSerializableBuildCtx } from "./util/ctx"
+import { FilePath } from "./util/path"
+import {
+  createFileParser,
+  createHtmlProcessor,
+  createMarkdownParser,
+  createMdProcessor,
+} from "./processors/parse"
 import { options } from "./util/sourcemap"
+import {
+  renderPages as renderPagesWithCfg,
+  renderVirtualBodies as renderVirtualBodiesWithCfg,
+} from "./plugins/pageTypes/parallelRender"
+import { MarkdownContent, ProcessedContent } from "./plugins/vfile"
 
 // only called from worker thread
-export async function parseFiles(
-  buildId: string,
-  argv: Argv,
+export async function parseMarkdown(
+  partialCtx: WorkerSerializableBuildCtx,
   fps: FilePath[],
-  allSlugs: FullSlug[],
-) {
+): Promise<MarkdownContent[]> {
   const ctx: BuildCtx = {
-    buildId,
+    ...partialCtx,
     cfg,
-    argv,
-    allSlugs,
   }
-  const processor = createProcessor(ctx)
-  const parse = createFileParser(ctx, fps)
-  return parse(processor)
+  return await createFileParser(ctx, fps)(createMdProcessor(ctx))
+}
+
+// only called from worker thread
+export function processHtml(
+  partialCtx: WorkerSerializableBuildCtx,
+  mds: MarkdownContent[],
+): Promise<ProcessedContent[]> {
+  const ctx: BuildCtx = {
+    ...partialCtx,
+    cfg,
+  }
+  return createMarkdownParser(ctx, mds)(createHtmlProcessor(ctx))
+}
+
+// only called from worker thread
+export function renderPages(
+  shared: SharedArrayBuffer,
+  key: string,
+  jobs: Parameters<typeof renderPagesWithCfg>[3],
+): Promise<FilePath[]> {
+  return renderPagesWithCfg(cfg, shared, key, jobs)
+}
+
+// only called from worker thread
+export function renderVirtualBodies(shared: SharedArrayBuffer, key: string, indices: number[]) {
+  return renderVirtualBodiesWithCfg(cfg, shared, key, indices)
 }

@@ -17,3 +17,6 @@ classwork/inbox/
 .quartz/
 quartz/cli/tui/dist/
 .turbo/
+
+# Local plugins are recorded with an absolute path; the lock is rebuilt from quartz.config.yaml
+quartz.lock.json

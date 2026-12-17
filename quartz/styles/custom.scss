@@ -68,10 +68,13 @@ html {
 .page-title {
   font-family: var(--oxo-mono);
   letter-spacing: -0.02em;
+  white-space: nowrap; // kaomoji, name and cursor stay on one line
+  font-size: 1.45rem;
 
   a {
     color: var(--dark);
     background: none;
+    white-space: nowrap;
   }
 
   a::after {
@@ -380,8 +383,17 @@ article table tbody tr:nth-child(even) td {
 }
 
 @media #{$mobile} {
+  .page-title {
+    font-size: 1.05rem;
+  }
+
   .page-title a::after {
     width: 0.5em;
+  }
+
+  // the magnifier alone is enough on phones; leaves room for the title
+  .search > .search-button p {
+    display: none;
   }
 }
 

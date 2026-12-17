@@ -2,7 +2,7 @@
 # notes.mirzahiday.at: only the changes from quartz.config.default.yaml.
 extends: default
 configuration:
-  pageTitle: "📖 miru's notes"
+  pageTitle: "(•ᴗ•) miru's notes"
   pageTitleSuffix: " · Mirza Hidayat"
   analytics:
     provider: plausible

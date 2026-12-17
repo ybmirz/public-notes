@@ -58,8 +58,10 @@ plugins:
   - source: "@quartz-community/created-modified-date"
     options:
       defaultDateType: created
+      # git (deploy checks out full history) before filesystem, which in CI is the checkout time
       priority:
         - frontmatter
+        - git
         - filesystem
   - source: "@quartz-community/obsidian-flavored-markdown"
     options:
@@ -83,11 +85,25 @@ plugins:
     enabled: false
   - source: "@quartz-community/canvas-page"
     enabled: false
+  - source: "@quartz-community/recent-notes"
+    enabled: true
+    options:
+      title: latest notes
+      limit: 5
+      showTags: false
+      hideTagPages: true
+      hideFolderPages: true
+    layout:
+      position: beforeBody
+      priority: 30
+      condition: is-index
   - source: "@quartz-community/footer"
     options:
       links:
         GitHub: https://github.com/ybmirz
-  # Site plugin (plugins/miru): FI5131 book navigation + redirects for URLs Quartz 5 moved
+        Discord Community: null # from the default config; null removes it
+  # Site plugin (plugins/miru): chapter bar on FI5131 articles / "now" block on the home page,
+  # sidenotes from footnotes, and redirects for URLs Quartz 5 moved
   - source: ./plugins/miru
     enabled: true
     options:

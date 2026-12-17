@@ -3,7 +3,7 @@
 Quartz 5 site (default branch `v4`, kept as the deploy branch name).
 
 - Config: `quartz.config.yaml` (extends `quartz.config.default.yaml`); TS-only overrides (explorer sort) in `quartz.ts`.
-- Site plugin `plugins/miru` (local, symlinked into `.quartz/plugins/`): FI5131 `BookNav` component and old-URL `redirects`.
+- Site plugin `plugins/miru` (local, symlinked into `.quartz/plugins/`): `Miru` component (home "now" block from `content/now.md`, FI5131 chapter bar), sidenotes, old-URL `redirects`. See its README.
   After editing it: `cd plugins/miru && npm install && npm run build`, commit `dist/` (CI uses the committed build).
 - Small core patch: `quartz/components/Head.tsx` (class-work authors in `<title>`, author meta, JSON-LD from `quartz/util/seo.ts`).
 - Build: `npx quartz plugin install && npx quartz build`. URLs are lowercase-hyphenated; case redirects are only written on case-sensitive file systems (CI).

@@ -567,3 +567,151 @@ body[data-slug*="/04-lab-interaktif"] {
     }
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Home: "now" block + recently tended notes (ellie.wtf-style lists)
+// ─────────────────────────────────────────────────────────────────────────────
+body[data-slug="index"] {
+  .now-block,
+  .recent-notes {
+    margin: 1rem 0;
+  }
+
+  .recent-notes {
+    font-family: var(--oxo-mono);
+    font-size: 0.85rem;
+
+    > h3 {
+      font-size: 1rem;
+      margin: 0 0 0.4rem;
+      color: var(--dark);
+
+      &::before {
+        content: "# ";
+        color: var(--oxo-pink);
+      }
+    }
+
+    > ul {
+      border-left: 1px solid var(--lightgray);
+      padding-left: 0.8rem;
+      margin: 0;
+    }
+
+    li {
+      margin: 0.15rem 0;
+      list-style: none;
+    }
+
+    .section {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .desc h3 {
+      font-size: 0.85rem;
+      font-weight: 400;
+      margin: 0;
+
+      &::before {
+        content: none;
+      }
+
+      a {
+        background: none;
+        padding: 0;
+      }
+    }
+
+    .meta {
+      color: var(--gray);
+      white-space: nowrap;
+      margin: 0;
+      font-size: 0.75rem;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Flourishes: ASCII dividers (eilleeenz) and a friendlier 404
+// ─────────────────────────────────────────────────────────────────────────────
+article hr {
+  border: none;
+  overflow: visible;
+  text-align: center;
+  height: auto;
+  background: none;
+
+  &::after {
+    content: "·.¸¸.·´¯`·.¸ ⋆ ¸.·´¯`·.¸¸.·";
+    font-family: var(--oxo-mono);
+    color: var(--gray);
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+}
+
+body[data-slug="404"] article {
+  font-family: var(--oxo-mono);
+  text-align: center;
+  padding-top: 18vh;
+
+  &::before {
+    content: "(•︵•)";
+    display: block;
+    font-size: 3.5rem;
+    color: var(--oxo-blue);
+    margin-bottom: 0.5rem;
+  }
+
+  &::after {
+    content: "ls: this page: No such file or directory";
+    display: block;
+    color: var(--gray);
+    font-size: 0.8rem;
+    margin-top: 1.5rem;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sidenotes (plugins/miru Sidenotes): footnotes in the margin on wide screens
+// ─────────────────────────────────────────────────────────────────────────────
+.sidenote {
+  display: none;
+}
+
+@media #{$desktop} {
+  article:has(.sidenote) {
+    max-width: none;
+    padding-right: 15rem;
+    position: relative;
+
+    .sidenote {
+      display: block;
+      float: right;
+      clear: right;
+      width: 13rem;
+      margin-right: -15rem;
+      margin-top: 0.2rem;
+      font-family: var(--bodyFont);
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: var(--gray);
+      border-left: 2px solid var(--oxo-purple);
+      padding-left: 0.6rem;
+    }
+
+    .sidenote-num {
+      font-family: var(--oxo-mono);
+      color: var(--oxo-purple);
+      font-weight: 600;
+    }
+
+    // the footnote list repeats what's in the margin
+    section[data-footnotes] {
+      display: none;
+    }
+  }
+}

@@ -1,15 +1,314 @@
 @use "./base.scss";
+@use "./variables.scss" as *;
 
-// put your custom CSS here!
+// ─────────────────────────────────────────────────────────────────────────────
+// miru's notes · Oxocarbon, terminal-mono chrome with a few cozy touches.
+// Palette: nyoom-engineering/oxocarbon (IBM Carbon). Colours that Quartz knows
+// (--light … --textHighlight) are set in quartz.config.yaml; the extra accents
+// below are the rest of the base16 scheme, per mode.
+// ─────────────────────────────────────────────────────────────────────────────
 
+:root {
+  --oxo-surface: #f2f4f8; // base01
+  --oxo-cyan: #007d79; // teal 60 (base06 #08bdba is too light for text on white)
+  --oxo-blue: #0f62fe; // base0A
+  --oxo-sky: #0043ce; // base0F
+  --oxo-purple: #673ab7; // base0B
+  --oxo-pink: #d02670; // magenta 60, text-safe base08
+  --oxo-green: #198038; // green 60, text-safe base0C
+  --oxo-orange: #ba4e00; // orange 60, text-safe base09
+  --oxo-mono: "Atkinson Hyperlegible Mono", "IBM Plex Mono", ui-monospace, monospace;
+}
+
+:root[saved-theme="dark"] {
+  --oxo-surface: #262626; // base01
+  --oxo-cyan: #3ddbd9; // base08
+  --oxo-blue: #78a9ff; // base09
+  --oxo-sky: #82cfff; // base0F
+  --oxo-purple: #be95ff; // base0E
+  --oxo-pink: #ff7eb6; // base0C
+  --oxo-green: #42be65; // base0D
+  --oxo-orange: #ff832b;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--oxo-pink) 35%, transparent);
+  color: var(--dark);
+}
+
+html {
+  scrollbar-color: var(--lightgray) transparent;
+  scrollbar-width: thin;
+}
+
+:focus-visible {
+  outline: 2px solid var(--oxo-cyan);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+// ── Chrome: everything around the article speaks mono ───────────────────────
+.sidebar,
+.page-header,
+.page-footer,
+.breadcrumb-container,
+.content-meta,
+.tags,
+.toc,
+.backlinks,
+.graph,
+.explorer,
+.search,
+.popover-hint .content-meta {
+  font-family: var(--oxo-mono);
+  letter-spacing: -0.01em;
+}
+
+// Site title: mono, with a blinking block cursor (ellie.wtf)
+.page-title {
+  font-family: var(--oxo-mono);
+  letter-spacing: -0.02em;
+
+  a {
+    color: var(--dark);
+    background: none;
+  }
+
+  a::after {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 1em;
+    margin-left: 0.15em;
+    vertical-align: -0.12em;
+    background: var(--oxo-blue);
+    animation: oxo-cursor 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes oxo-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-title a::after {
+    animation: none;
+  }
+}
+
+// Meta lines (date · reading time, breadcrumbs) in quiet gray
+.content-meta,
+.breadcrumb-container {
+  color: var(--gray);
+  font-size: 0.85rem;
+}
+
+// ── Headings: terminal-style markers ("## heading") ───────────────────────────
+article {
+  h2,
+  h3,
+  h4 {
+    font-family: var(--oxo-mono);
+    letter-spacing: -0.015em;
+
+    &::before {
+      color: var(--gray);
+      font-weight: 400;
+      margin-right: 0.4em;
+    }
+  }
+
+  h2::before {
+    content: "#";
+    color: var(--oxo-pink);
+  }
+
+  h3::before {
+    content: "##";
+  }
+
+  h4::before {
+    content: "###";
+  }
+}
+
+h1.article-title {
+  font-family: var(--oxo-mono);
+  letter-spacing: -0.03em;
+}
+
+// ── Links: tinted chips for internal links (eilleeen), dotted for external ───
+article a.internal:not(.tag-link) {
+  background-color: var(--highlight);
+  padding: 0 0.2em;
+  border-radius: 3px;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    color: var(--tertiary);
+    background-color: color-mix(in srgb, var(--tertiary) 14%, transparent);
+  }
+}
+
+article a.external {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--tertiary);
+  }
+}
+
+// Tags: #tag in mono with a dashed outline
+a.tag-link {
+  font-family: var(--oxo-mono);
+  font-size: 0.8rem;
+  background: transparent;
+  border: 1px dashed var(--lightgray);
+  border-radius: 3px;
+  padding: 0.05rem 0.4rem;
+
+  &:hover {
+    border-color: var(--secondary);
+  }
+}
+
+// ── Text ──────────────────────────────────────────────────────────────────────
 // Reading comfort: a line length of about 72 characters and airy line spacing.
 article {
   max-width: 72ch;
   line-height: 1.7;
 }
 
-// Figures: centred, with a muted caption that stays readable.
-article figure {
+blockquote {
+  border-left: 2px solid var(--oxo-purple);
+  color: var(--darkgray);
+  font-style: italic;
+}
+
+hr {
+  border: none;
+  border-top: 1px dashed var(--lightgray);
+  margin: 2rem 0;
+}
+
+// Inline code and code blocks on the Oxocarbon surface
+code {
+  font-family: var(--codeFont);
+}
+
+p > code,
+li > code,
+td > code {
+  background: var(--oxo-surface);
+  color: var(--oxo-pink);
+  border-radius: 3px;
+  padding: 0.1em 0.3em;
+}
+
+pre {
+  background: var(--oxo-surface) !important;
+  border: 1px solid var(--lightgray);
+  border-radius: 4px;
+}
+
+// Syntax colours: Oxocarbon by token kind (SyntaxHighlighting adds data-token-type)
+pre code span[data-token-type] {
+  &[data-token-type="comment"] {
+    color: var(--gray) !important;
+    font-style: italic;
+  }
+
+  &[data-token-type="keyword"],
+  &[data-token-type="storage"] {
+    color: var(--oxo-purple) !important;
+  }
+
+  &[data-token-type="string"] {
+    color: var(--oxo-green) !important;
+  }
+
+  &[data-token-type="function"] {
+    color: var(--oxo-pink) !important;
+  }
+
+  &[data-token-type="number"],
+  &[data-token-type="constant"] {
+    color: var(--oxo-sky) !important;
+  }
+
+  &[data-token-type="property"],
+  &[data-token-type="variable"] {
+    color: var(--oxo-cyan) !important;
+  }
+
+  &[data-token-type="punctuation"] {
+    color: var(--darkgray) !important;
+  }
+
+  &[data-token-type="operator"] {
+    color: var(--oxo-pink) !important;
+  }
+
+  &[data-token-type="value"] {
+    color: var(--oxo-sky) !important;
+  }
+
+  &[data-token-type="type"],
+  &[data-token-type="class"] {
+    color: var(--oxo-blue) !important;
+  }
+}
+
+// Callouts in Oxocarbon accents, dashed like a terminal box
+.callout {
+  border-style: dashed;
+  border-radius: 4px;
+
+  &[data-callout="note"],
+  &[data-callout="info"],
+  &[data-callout="todo"] {
+    --color: var(--oxo-blue);
+    --border: var(--oxo-blue);
+  }
+
+  &[data-callout="tip"],
+  &[data-callout="success"] {
+    --color: var(--oxo-green);
+    --border: var(--oxo-green);
+  }
+
+  &[data-callout="question"],
+  &[data-callout="abstract"] {
+    --color: var(--oxo-cyan);
+    --border: var(--oxo-cyan);
+  }
+
+  &[data-callout="warning"] {
+    --color: var(--oxo-orange);
+    --border: var(--oxo-orange);
+  }
+
+  &[data-callout="danger"],
+  &[data-callout="bug"],
+  &[data-callout="failure"] {
+    --color: var(--oxo-pink);
+    --border: var(--oxo-pink);
+  }
+
+  &[data-callout="quote"],
+  &[data-callout="example"] {
+    --color: var(--oxo-purple);
+    --border: var(--oxo-purple);
+  }
+}
+
+// Figures: centred, with a muted caption that stays readable (not Shiki's code figures).
+article figure:not([data-rehype-pretty-code-figure]) {
   display: block;
   text-align: center;
   margin: 1.5rem auto;
@@ -36,7 +335,7 @@ article figure {
   color: inherit;
 }
 
-// Tables: full width, light borders, a tinted header and zebra rows.
+// Tables: full width, light borders, a tinted mono header and zebra rows.
 article table {
   width: 100%;
   border-collapse: collapse;
@@ -59,10 +358,29 @@ article table td {
 }
 
 article table th {
-  background-color: var(--highlight);
+  background-color: var(--oxo-surface);
+  font-family: var(--oxo-mono);
+  font-size: 0.9em;
   border-bottom: 1px solid var(--lightgray);
 }
 
 article table tbody tr:nth-child(even) td {
-  background-color: color-mix(in srgb, var(--lightgray) 35%, transparent);
+  background-color: color-mix(in srgb, var(--oxo-surface) 55%, transparent);
+}
+
+// ── Sidebars ──────────────────────────────────────────────────────────────────
+.explorer .tree-item-self:hover,
+.explorer .nav-file-title:hover {
+  color: var(--tertiary);
+}
+
+.search > .search-button {
+  border: 1px dashed var(--lightgray);
+  background: transparent;
+}
+
+@media #{$mobile} {
+  .page-title a::after {
+    width: 0.5em;
+  }
 }

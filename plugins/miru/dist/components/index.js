@@ -145,6 +145,51 @@ var BookNav_default = (() => {
   return BookNav;
 });
 
-export { BookNav_default as BookNav };
+// src/components/styles/now.scss
+var now_default = '.now-block {\n  font-family: var(--oxo-mono, monospace);\n  font-size: 0.85rem;\n}\n.now-block header {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 1rem;\n}\n.now-block h3 {\n  margin: 0 0 0.4rem;\n  font-size: 1rem;\n}\n.now-block h3::before {\n  content: "# ";\n  color: var(--oxo-pink, var(--tertiary));\n}\n.now-block .now-more {\n  color: var(--gray);\n  font-size: 0.8rem;\n}\n.now-block ul {\n  list-style: none;\n  margin: 0;\n  padding: 0 0 0 0.8rem;\n  border-left: 1px solid var(--lightgray);\n}\n.now-block li {\n  margin: 0.2rem 0;\n}\n.now-block .now-label {\n  color: var(--gray);\n}\n.now-block .now-arrow {\n  color: var(--lightgray);\n}\n.now-block .now-text {\n  color: var(--darkgray);\n}\n.now-block .now-updated {\n  color: var(--gray);\n  font-size: 0.75rem;\n  margin: 0.4rem 0 0 0.8rem;\n}';
+var Now_default = ((opts) => {
+  const { page = "now", title = "now" } = opts ?? {};
+  const Now = ({ fileData, allFiles, displayClass }) => {
+    const src = allFiles.find((f) => f.slug === page);
+    const items = src?.frontmatter?.now ?? [];
+    if (!src || items.length === 0 || !fileData.slug) return null;
+    const href = resolveRelative(fileData.slug, page);
+    const updated = src.frontmatter?.updated ? String(src.frontmatter.updated) : "";
+    return /* @__PURE__ */ jsxs("section", { class: classNames(displayClass, "now-block"), children: [
+      /* @__PURE__ */ jsxs("header", { children: [
+        /* @__PURE__ */ jsx("h3", { children: title }),
+        /* @__PURE__ */ jsxs("a", { class: "internal now-more", href, children: [
+          "~/",
+          page
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx("ul", { children: items.map((it) => /* @__PURE__ */ jsxs("li", { children: [
+        /* @__PURE__ */ jsx("span", { class: "now-label", children: it.label }),
+        /* @__PURE__ */ jsx("span", { class: "now-arrow", children: " \u2192 " }),
+        /* @__PURE__ */ jsx("span", { class: "now-text", children: it.text })
+      ] })) }),
+      updated && /* @__PURE__ */ jsxs("p", { class: "now-updated", children: [
+        "updated ",
+        updated
+      ] })
+    ] });
+  };
+  Now.css = now_default;
+  return Now;
+});
+
+// src/components/Miru.tsx
+var Miru_default = ((opts) => {
+  const BookNav = BookNav_default();
+  const Now = Now_default(opts?.now);
+  const Miru = (props) => {
+    if (props.fileData.slug === "index") return Now(props);
+    return BookNav(props);
+  };
+  Miru.css = [BookNav.css, Now.css].filter(Boolean).join("\n");
+  return Miru;
+});
+
+export { BookNav_default as BookNav, Miru_default as Miru, Now_default as Now };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map

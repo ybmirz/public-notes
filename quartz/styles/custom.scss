@@ -2,6 +2,41 @@
 
 // put your custom CSS here!
 
+// Slop Sans (https://github.com/context-dot-dev/slopsans): highlights AI clichés
+// via OpenType contextual alternates (`calt`) without breaking Google Fonts or code blocks.
+@font-face {
+  font-family: "Slop Sans";
+  src: url("./static/fonts/SlopSans.woff2") format("woff2");
+  font-display: swap;
+}
+
+body,
+section,
+.popover > .popover-inner {
+  font-family: "Slop Sans", var(--bodyFont);
+  font-feature-settings: "calt" 1;
+  font-kerning: normal;
+  letter-spacing: normal;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+thead {
+  font-family: "Slop Sans", var(--headerFont);
+  font-feature-settings: "calt" 1;
+  font-kerning: normal;
+  letter-spacing: normal;
+}
+
+code,
+pre {
+  font-feature-settings: normal;
+}
+
 // Reading comfort: a line length of about 72 characters and airy line spacing.
 article {
   max-width: 72ch;

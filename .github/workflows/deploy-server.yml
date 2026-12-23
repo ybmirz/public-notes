@@ -1,0 +1,138 @@
+# For ybmirz/public-notes: copy to .github/workflows/deploy-server.yml.
+#
+# ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+# │ Manual trigger only until the server, Anubis and the secrets exist (deploy/server-setup.md in mirzahiday.at). │
+# │ Cut-over: once a manual run has worked, add `push: { branches: [v4] }` here, and replace deploy.yml with      │
+# │ pages-fallback.yml (same folder) so Pages no longer publishes on every push.                                  │
+# └──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+#
+# Same build as the current Pages workflow (classwork verification + quartz build), then: ephemeral Tailscale node
+# tagged tag:ci -> rsync public/ into /srv/sites/notes.mirzahiday.at/releases/<sha>/ with the NOTES deploy key
+# (forced to `site-deploy notes.mirzahiday.at`) -> activate.
+#
+# Repository settings -> Environments -> "production" (restrict to v4), holding:
+#   secrets.TS_OAUTH_CLIENT_ID, secrets.TS_OAUTH_SECRET   (same Tailscale OAuth client as mirzahiday.at is fine)
+#   secrets.DEPLOY_SSH_KEY        private half of the notes deploy key (NOT the mirzahiday.at one)
+#   secrets.DEPLOY_KNOWN_HOSTS    `ssh-keyscan -t ed25519 <site-server>` output, checked on the server
+#   vars.DEPLOY_HOST              the server's MagicDNS name
+# Optional, to rebuild the landing page's "writing" list after a notes deploy:
+#   secrets.LANDING_DISPATCH_TOKEN  fine-grained PAT on ybmirz/mirzahiday.at with "Contents: read and write"
+#                                   (needed for repository_dispatch); leave unset to skip.
+name: deploy-server
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-notes.mirzahiday.at
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://notes.mirzahiday.at/
+    env:
+      SITE: notes.mirzahiday.at
+      SHA: ${{ github.sha }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Quartz reads git history for dates
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Verify class-work content (hash + fidelity)
+        run: |
+          pip install -r classwork/requirements.txt
+          sudo apt-get install -y poppler-utils
+          python classwork/verify.py
+
+      - name: Install Quartz plugins (v5+)
+        run: |
+          if npx quartz --help 2>&1 | grep -q '\bplugin\b'; then
+            npx quartz plugin install
+          fi
+      - name: Build Quartz
+        run: npx quartz build
+
+      - name: Sanity-check public/
+        run: |
+          for f in public/index.html public/robots.txt public/sitemap.xml public/index.xml; do
+            test -s "$f" || { echo "::error::missing $f"; exit 1; }
+          done
+
+      - name: Join the tailnet (ephemeral, tag:ci)
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ vars.DEPLOY_HOST }}
+
+      - name: Install the deploy key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_HOST" || { echo "::error::vars.DEPLOY_HOST is not set"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host site-server
+            HostName $DEPLOY_HOST
+            User deploy
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            UserKnownHostsFile ~/.ssh/known_hosts
+            BatchMode yes
+            ConnectTimeout 20
+          EOF
+
+      - name: Upload release ${{ github.sha }}
+        run: rsync -rtO --chmod=D755,F644 --partial --stats public/ "site-server:${SHA}/"
+
+      - name: Activate
+        run: ssh site-server "activate ${SHA}"
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 15 "https://${SITE}/robots.txt" | grep -q '^Sitemap: https://notes.mirzahiday.at/'; then
+              echo "ok"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::https://${SITE}/robots.txt is not serving the expected file"
+          ssh site-server status || true
+          exit 1
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy
+
+      - name: Ask mirzahiday.at to rebuild (optional)
+        env:
+          GH_TOKEN: ${{ secrets.LANDING_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "LANDING_DISPATCH_TOKEN not set; skipping"; exit 0; fi
+          gh api repos/ybmirz/mirzahiday.at/dispatches -f event_type=notes-updated

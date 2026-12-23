@@ -1,0 +1,72 @@
+# For ybmirz/public-notes: REPLACES .github/workflows/deploy.yml at cut-over (delete deploy.yml, add this file).
+#
+# OUTAGE FALLBACK ONLY: the old Pages deploy, now manual. While notes are on Pages there is NO Anubis, and a live
+# github.io copy is an unprotected mirror. Runbook: mirzahiday.at repo, deploy/server-setup.md,
+# "GitHub Pages fallback". Pages "Source" stays "GitHub Actions"; the custom domain notes.mirzahiday.at stays set in
+# Settings -> Pages (it only serves when DNS points at GitHub).
+name: pages-fallback
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "fallback" to publish to GitHub Pages (no bot protection while live)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: inputs.confirm == 'fallback'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Fetch all history for git info
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Dependencies
+        run: npm ci
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Verify class-work content (hash + fidelity)
+        run: |
+          pip install -r classwork/requirements.txt
+          sudo apt-get install -y poppler-utils
+          python classwork/verify.py
+      - name: Install Quartz plugins (v5+)
+        run: |
+          if npx quartz --help 2>&1 | grep -q '\bplugin\b'; then
+            npx quartz plugin install
+          fi
+      - name: Build Quartz
+        run: npx quartz build
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

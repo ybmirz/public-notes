@@ -180,6 +180,29 @@ a.tag-link {
   }
 }
 
+// ── Slop Sans (https://github.com/context-dot-dev/slopsans) ──────────────────
+// Underlines English AI clichés in note prose via OpenType contextual alternates (`calt`).
+@font-face {
+  font-family: "Slop Sans";
+  src: url("./static/fonts/SlopSans.woff2") format("woff2");
+  font-display: swap;
+}
+
+body,
+section,
+article,
+.popover > .popover-inner {
+  font-family: "Slop Sans", var(--bodyFont);
+  font-feature-settings: "calt" 1;
+  font-kerning: normal;
+  letter-spacing: normal;
+}
+
+code,
+pre {
+  font-feature-settings: normal;
+}
+
 // ── Text ──────────────────────────────────────────────────────────────────────
 // Reading comfort: a line length of about 72 characters and airy line spacing.
 article {
@@ -695,7 +718,10 @@ body[data-slug="404"] article {
       width: 13rem;
       margin-right: -15rem;
       margin-top: 0.2rem;
-      font-family: var(--bodyFont);
+      font-family: "Slop Sans", var(--bodyFont);
+      font-feature-settings: "calt" 1;
+      font-kerning: normal;
+      letter-spacing: normal;
       font-size: 0.8rem;
       line-height: 1.45;
       color: var(--gray);

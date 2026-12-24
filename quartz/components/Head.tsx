@@ -116,8 +116,8 @@ export default (() => {
           </>
         )}
 
-        <link rel="icon" href={joinSegments(baseDir, "static/favicon.svg")} type="image/svg+xml" />
-        <link rel="icon" href={iconPath} type="image/png" />
+        <link rel="icon" href={joinSegments(baseDir, "static/favicon.ico")} sizes="any" />
+        <link rel="icon" href={iconPath} type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href={joinSegments(baseDir, "static/apple-touch-icon.png")} />
         <meta name="theme-color" content="#161616" />
         <meta name="description" content={description} />

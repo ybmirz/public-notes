@@ -2,7 +2,7 @@
 # notes.mirzahiday.at: only the changes from quartz.config.default.yaml.
 extends: default
 configuration:
-  pageTitle: "📖 miru's notes"
+  pageTitle: "(•ᴗ•) miru's notes"
   pageTitleSuffix: " · Mirza Hidayat"
   analytics:
     provider: plausible
@@ -16,40 +16,52 @@ configuration:
     - "**/Template, *"
     - .obsidian
   defaultDateType: created
+  # Oxocarbon (nyoom-engineering/oxocarbon), the IBM Carbon-derived palette.
+  # Dark: base00 #161616 … base05 #f2f4f8; light: base00 #ffffff … base05 #161616.
   theme:
     fontOrigin: googleFonts
     cdnCaching: true
     typography:
-      header: IBM Plex Sans
-      body: IBM Plex Sans
+      title: Atkinson Hyperlegible Mono
+      header: Atkinson Hyperlegible Mono
+      body: Atkinson Hyperlegible Next
       code: IBM Plex Mono
     colors:
       lightMode:
-        light: "#ffffff"
-        lightgray: "#e0e0e0"
-        gray: "#8d8d8d"
-        darkgray: "#393939"
-        dark: "#161616"
-        secondary: "#0f62fe"
-        tertiary: "#ee5396"
+        light: "#ffffff" # base00
+        lightgray: "#dde1e6" # base02
+        gray: "#6f6f6f" # Carbon gray 60, 5.0:1 on white
+        darkgray: "#262626" # base04, body text
+        dark: "#161616" # base05, headings
+        secondary: "#0f62fe" # base0A blue, links
+        tertiary: "#673ab7" # base0B purple, hover
         highlight: rgba(15, 98, 254, 0.08)
-        textHighlight: "#ff7eb655"
+        textHighlight: "#ff7eb666" # base07 pink
       darkMode:
-        light: "#161616"
-        lightgray: "#262626"
-        gray: "#525252"
-        darkgray: "#dde1e6"
-        dark: "#f2f4f8"
-        secondary: "#78a9ff"
-        tertiary: "#3ddbd9"
+        light: "#161616" # base00
+        lightgray: "#393939" # base02
+        gray: "#8d8d8d" # Carbon gray 50, 5.9:1 on #161616
+        darkgray: "#dde1e6" # base04, body text
+        dark: "#f2f4f8" # base05, headings
+        secondary: "#78a9ff" # base09 blue, links
+        tertiary: "#3ddbd9" # base08 cyan, hover
         highlight: rgba(120, 169, 255, 0.12)
-        textHighlight: "#ee539655"
+        textHighlight: "#ee539655" # base0A pink
+  # Download the fonts at build time and serve them from the site (no Google request per visit).
+  fonts:
+    fontOrigin: selfHosted
+    interface: Atkinson Hyperlegible Mono
+    # h6 is never used as a heading here; this slot loads IBM Plex Serif for the FI5131
+    # book's body text (custom.scss sets h6 back to the header font).
+    h6: { name: IBM Plex Serif, weights: [400, 600], includeItalic: true }
 plugins:
   - source: "@quartz-community/created-modified-date"
     options:
       defaultDateType: created
+      # git (deploy checks out full history) before filesystem, which in CI is the checkout time
       priority:
         - frontmatter
+        - git
         - filesystem
   - source: "@quartz-community/obsidian-flavored-markdown"
     options:
@@ -73,11 +85,25 @@ plugins:
     enabled: false
   - source: "@quartz-community/canvas-page"
     enabled: false
+  - source: "@quartz-community/recent-notes"
+    enabled: true
+    options:
+      title: latest notes
+      limit: 5
+      showTags: false
+      hideTagPages: true
+      hideFolderPages: true
+    layout:
+      position: beforeBody
+      priority: 30
+      condition: is-index
   - source: "@quartz-community/footer"
     options:
       links:
         GitHub: https://github.com/ybmirz
-  # Site plugin (plugins/miru): FI5131 book navigation + redirects for URLs Quartz 5 moved
+        Discord Community: null # from the default config; null removes it
+  # Site plugin (plugins/miru): chapter bar on FI5131 articles / "now" block on the home page,
+  # sidenotes from footnotes, and redirects for URLs Quartz 5 moved
   - source: ./plugins/miru
     enabled: true
     options:

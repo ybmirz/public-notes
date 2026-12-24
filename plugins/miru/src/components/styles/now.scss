@@ -1,0 +1,55 @@
+.now-block {
+  font-family: var(--oxo-mono, monospace);
+  font-size: 0.85rem;
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+
+    &::before {
+      content: "# ";
+      color: var(--oxo-pink, var(--tertiary));
+    }
+  }
+
+  .now-more {
+    color: var(--gray);
+    font-size: 0.8rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 0.8rem;
+    border-left: 1px solid var(--lightgray);
+  }
+
+  li {
+    margin: 0.2rem 0;
+  }
+
+  .now-label {
+    color: var(--gray);
+  }
+
+  .now-arrow {
+    color: var(--lightgray);
+  }
+
+  .now-text {
+    color: var(--darkgray);
+  }
+
+  .now-updated {
+    color: var(--gray);
+    font-size: 0.75rem;
+    margin: 0.4rem 0 0 0.8rem;
+  }
+}
